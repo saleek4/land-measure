@@ -75,3 +75,11 @@ Decided with Saleek (2026-11-29). Same recipe as the Gajjanji app, but the app s
 - **Name**: "Land Alavu" had only a quick web search, not a trademark or Play Console check.
 - **Closed test rule**: a new personal account needs 12+ testers for 14 days before production. Check the current Play Console rules when starting.
 - **Lost keystore**: keep a copy of it and the password somewhere safe (outside GitHub).
+
+## Later: AR distance tool (decided 2026-11-29, not started)
+Goal: a "Measure distance with the camera" button like Apple's Measure app, feeding the length into Sketch / "2 lengths" / tape lists.
+- The web app cannot do it (iOS Safari gives no ARKit; WebXR is not on iPhone). It needs the native apps.
+- Apple's Measure app has no way to send a result to another app (no share-back API that I know of); a third-party app has to use ARKit itself (raycast / LiDAR depth on Pro iPhones).
+- Android: ARCore hit-test (distance from camera to a point) with the Depth API where the phone supports it (depth is best 0.5 to 5 m).
+- Plan: one small Capacitor plugin per platform (Swift + ARKit, Kotlin + ARCore) that returns the distance between two tapped points; the web code only gets a number. iPhone native app needs a Mac and the Apple Developer programme (about 99 USD / year), so it comes after the Android release.
+- Short range only (a few metres, drifts over longer walks): use it for offsets and corner fixes, not for whole boundaries. Keep the honest accuracy wording.
