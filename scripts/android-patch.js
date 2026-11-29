@@ -28,3 +28,51 @@ if (!/versionCode\s*=?\s*\d+/.test(g) || !/versionName\s*=?\s*"[^"]*"/.test(g)) 
 g = g.replace(/(versionCode\s*=?\s*)\d+/, '$1' + code).replace(/(versionName\s*=?\s*)"[^"]*"/, '$1"' + name + '"');
 fs.writeFileSync(bg, g);
 console.log('android-patch: permissions ok, versionCode ' + code + ', versionName ' + name);
+
+// ---------- AR measure (ARCore): copy plugin sources, register them, add permission / activity / dependency ----------
+const ARV = process.env.ARCORE_VERSION || '1.50.0';
+const pkgDir = path.join(root, 'src', 'main', 'java', 'com', 'saleek', 'alavu');
+if (!fs.existsSync(pkgDir)) fail('java package folder not found: ' + pkgDir);
+['ArMeasureActivity.java', 'ArMeasurePlugin.java'].forEach((f) => {
+  const s = path.join(__dirname, '..', 'android-src', f);
+  if (!fs.existsSync(s)) fail('missing ' + s);
+  fs.copyFileSync(s, path.join(pkgDir, f));
+});
+const ma = path.join(pkgDir, 'MainActivity.java');
+fs.writeFileSync(ma, [
+  'package com.saleek.alavu;',
+  '',
+  'import android.os.Bundle;',
+  'import com.getcapacitor.BridgeActivity;',
+  '',
+  'public class MainActivity extends BridgeActivity {',
+  '    @Override',
+  '    public void onCreate(Bundle savedInstanceState) {',
+  '        registerPlugin(ArMeasurePlugin.class);',
+  '        super.onCreate(savedInstanceState);',
+  '    }',
+  '}',
+  ''
+].join('\n'));
+
+let m2 = fs.readFileSync(mf, 'utf8');
+const arAdd = [];
+if (m2.indexOf('android.permission.CAMERA') < 0) arAdd.push('<uses-permission android:name="android.permission.CAMERA" />');
+if (m2.indexOf('android.hardware.camera.ar') < 0) arAdd.push('<uses-feature android:name="android.hardware.camera.ar" android:required="false" />');
+if (arAdd.length) m2 = m2.replace('</manifest>', '    ' + arAdd.join('\n    ') + '\n</manifest>');
+if (m2.indexOf('ArMeasureActivity') < 0) {
+  if (m2.indexOf('</application>') < 0) fail('</application> not found');
+  m2 = m2.replace('</application>',
+    '        <meta-data android:name="com.google.ar.core" android:value="optional" />\n' +
+    '        <activity android:name=".ArMeasureActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />\n' +
+    '    </application>');
+}
+fs.writeFileSync(mf, m2);
+
+let g2 = fs.readFileSync(bg, 'utf8');
+if (g2.indexOf('com.google.ar:core') < 0) {
+  if (!/dependencies\s*\{/.test(g2)) fail('dependencies block not found in app/build.gradle');
+  g2 = g2.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'com.google.ar:core:" + ARV + "'");
+  fs.writeFileSync(bg, g2);
+}
+console.log('android-patch: AR measure added (ARCore ' + ARV + ')');

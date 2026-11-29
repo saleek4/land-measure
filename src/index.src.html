@@ -810,6 +810,10 @@ function shrink(file,max){
 }
 // the Android app (Capacitor) puts window.Capacitor in the page; on the iPhone web app and in a browser this is null and nothing below runs
 function capP(){try{var C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?(C.Plugins||null):null}catch(e){return null}}
+function arOk(){var P=capP();return !!(P&&P.ArMeasure&&P.ArMeasure.measure)}
+function arBtn(id,label){return arOk()?'<div class="row" style="margin-top:6px"><button id="'+id+'">\ud83d\udcf7 '+(label||'Measure with the camera (AR)')+'</button></div>':''}
+function arRun(cb){var P=capP();if(!(P&&P.ArMeasure))return;toast('Opening the camera. Move the phone slowly.');
+  P.ArMeasure.measure().then(function(r){var m=r&&+r.meters;if(m>0)cb(m);else toast('No length came back')},function(e){var t=String(e&&(e.message||e)||'');if(t.toLowerCase().indexOf('cancel')<0)toast('AR measure did not work: '+t.slice(0,80))})}
 // Android app: write the file to the app cache and open the system share sheet (Save to Drive / Files, WhatsApp, e-mail...).
 // Returns a promise, or null when this is not the Android app (then the normal web share / download path is used).
 function nativeShare(title,data,filename,mime){
@@ -1597,6 +1601,7 @@ function twoLenHTML(A,i,pv,nx){
   return'<div class="mut small" style="margin:4px 0">Tape from two other points to this point. The point is put where both lengths meet.</div>'
     +'<div class="edr"><span>from</span><select id="e2a" aria-label="First point">'+opts(t.a)+'</select><input id="e2la" inputmode="decimal" placeholder="now '+ph(t.a)+' '+lu()+'" value="'+esc(t.la)+'" aria-label="Length from the first point"></div>'
     +'<div class="edr"><span>from</span><select id="e2b" aria-label="Second point">'+opts(t.b)+'</select><input id="e2lb" inputmode="decimal" placeholder="now '+ph(t.b)+' '+lu()+'" value="'+esc(t.lb)+'" aria-label="Length from the second point"></div>'
+    +(arOk()?'<div class="row"><button id="e2ArA">\ud83d\udcf7 AR: point '+(t.a+1)+'</button><button id="e2ArB">\ud83d\udcf7 AR: point '+(t.b+1)+'</button></div>':'')
     +'<div class="small" id="e2r" style="margin:6px 0;'+(c.bad?'color:var(--bad)':'')+'">'+c.msg+'</div>'
     +'<div class="row"><button class="pri" id="e2Ok"'+(c.ok?'':' disabled')+'>Set point</button><button id="e2Flip">Other side</button></div>';
 }
@@ -1606,6 +1611,9 @@ function twoLenBind(q,A,i){
   q('#e2b').onchange=function(){t.b=+this.value;mapBottom()};
   q('#e2la').oninput=function(){t.la=this.value;upd()};
   q('#e2lb').oninput=function(){t.lb=this.value;upd()};
+  var arSet=function(which){arRun(function(m){var v=String(Math.round((inFt()?m*FT:m)*100)/100);t[which]=v;var el=q(which==='la'?'#e2la':'#e2lb');if(el)el.value=v;upd()})};
+  if(q('#e2ArA'))q('#e2ArA').onclick=function(){arSet('la')};
+  if(q('#e2ArB'))q('#e2ArB').onclick=function(){arSet('lb')};
   q('#e2Flip').onclick=function(){t.flip=!t.flip;upd()};
   q('#e2Ok').onclick=function(){
     var c=twoLenCalc(A,i,t);if(!c.ok)return;
@@ -2572,7 +2580,7 @@ function skStrip(){
   el.innerHTML=h;
 }
 function skInHTML(it,more){
-  return'<div class="skt"><b>'+skLabel(it)+'</b> <span class="mut small">· tape it, then type the length</span></div><div class="skin"><input id="skIn" inputmode="decimal" autocomplete="off" placeholder="length" value="'+esc(skLen(it))+'"><select id="skU"><option value="m"'+(SK.u==='m'?' selected':'')+'>m</option><option value="ft"'+(SK.u==='ft'?' selected':'')+'>ft</option></select>'+more+'</div>';
+  return'<div class="skt"><b>'+skLabel(it)+'</b> <span class="mut small">· tape it, then type the length</span></div><div class="skin"><input id="skIn" inputmode="decimal" autocomplete="off" placeholder="length" value="'+esc(skLen(it))+'"><select id="skU"><option value="m"'+(SK.u==='m'?' selected':'')+'>m</option><option value="ft"'+(SK.u==='ft'?' selected':'')+'>ft</option></select>'+more+'</div>'+arBtn('skAr');
 }
 function skEstHTML(it){
   var k=skLenKey(it);
@@ -2612,6 +2620,7 @@ function skPanel(){
   if(q('#skPh'))q('#skPh').onclick=skPhotoSheet;
   if(q('#skOne'))q('#skOne').onclick=function(){if(!SK.sel||SK.sel.t!=='p')return;var i=SK.sel.i;skPush();SK.pts=SK.pts.slice(i).concat(SK.pts.slice(0,i));SK.sel={t:'p',i:0};skAfter()};
   if(q('#skEst'))q('#skEst').onclick=skEstimate;
+  if(q('#skAr'))q('#skAr').onclick=function(){var it=SK.sel;if(!it||!(it.t==='s'||it.t==='c'))return;arRun(function(m){var k=skLenKey(it),v=SK.u==='ft'?m*FT:m;SK.L[k]=(Math.round(v*100)/100).toString();if(SK.est[k])delete SK.est[k];skStore();skRender()})};
   if(q('#skIn')){q('#skIn').oninput=function(){if(SK.sel&&(SK.sel.t==='s'||SK.sel.t==='c')){var k=skLenKey(SK.sel);SK.L[k]=this.value;if(SK.est[k]){delete SK.est[k];var nt=$('#skEstNote');if(nt)nt.remove()}skStore();skDrawSvg();skStrip()}};
     q('#skIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();skStep(1)}}}
   if(q('#skU'))q('#skU').onchange=function(){SK.u=this.value;Object.keys(SK.est).forEach(function(k){delete SK.L[k]});SK.est={};skStore();skRender()};
