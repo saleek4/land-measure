@@ -275,6 +275,26 @@ var UNIT={};
 ].forEach(function(r){var m=r[2];UNIT[r[0]]={l:r[1],m:m,d:r[3],n:r[4],f:function(a){return a/m}}});
 var UNIT_CORE=['cent','acre','sqm','sqft'];
 function haAre(a){var ha=Math.floor(a/10000),are=Math.floor((a-ha*10000)/100),m2=a-ha*10000-are*100;return{ha:ha,are:are,m2:m2}}
+var CONVCAT={
+  length:{t:'Distance',base:'m',u:{m:['Metre',1],cm:['Centimetre',0.01],mm:['Millimetre',0.001],km:['Kilometre',1000],inch:['Inch',0.0254],ft:['Foot',0.3048],yd:['Yard',0.9144],chain:['Chain (66 ft)',20.1168],furlong:['Furlong',201.168],mile:['Mile',1609.344],nmi:['Nautical mile',1852]}},
+  angle:{t:'Angle',base:'deg',u:{deg:['Degree',1],rad:['Radian',180/Math.PI],grad:['Gradian',0.9],arcmin:['Arc minute',1/60],arcsec:['Arc second',1/3600],turn:['Full turn',360],mil:['Mil (NATO)',360/6400]}},
+  volume:{t:'Water',base:'L',u:{L:['Litre',1],mL:['Millilitre',0.001],m3:['Cubic metre (kilolitre)',1000],galus:['Gallon (US)',3.785411784],galuk:['Gallon (UK)',4.54609],ft3:['Cubic foot',28.316846592],in3:['Cubic inch',0.016387064]}},
+  weight:{t:'Weight',base:'kg',u:{kg:['Kilogram',1],g:['Gram',0.001],quintal:['Quintal (100 kg)',100],tonne:['Tonne',1000],lb:['Pound',0.45359237],oz:['Ounce',0.028349523125]}},
+  temp:{t:'Temperature',base:'C',u:{C:['Celsius \u00b0C',1],F:['Fahrenheit \u00b0F',1],K:['Kelvin K',1]}},
+  power:{t:'Power',base:'W',u:{W:['Watt',1],kW:['Kilowatt',1000],MW:['Megawatt',1e6],hp:['Horsepower (mechanical)',745.69987158],ps:['Horsepower (metric)',735.49875],btuh:['BTU per hour',0.29307107],tr:['Ton of refrigeration',3516.8525]}},
+  energy:{t:'Energy',base:'J',u:{kWh:['Kilowatt-hour (unit)',3.6e6],Wh:['Watt-hour',3600],J:['Joule',1],kJ:['Kilojoule',1000],cal:['Calorie',4.184],kcal:['Kilocalorie',4184],btu:['BTU',1055.05585262]}},
+  elec:{t:'Volt / Amp',base:'V',u:{V:['Volt',1],mV:['Millivolt',0.001],kV:['Kilovolt',1000]},alt:{A:['Ampere',1],mA:['Milliampere',0.001],kA:['Kiloampere',1000]}},
+  pressure:{t:'Pressure',base:'bar',u:{bar:['Bar',1],psi:['PSI',0.0689475729],kpa:['Kilopascal',0.01],mpa:['Megapascal',10],pa:['Pascal',1e-5],atm:['Atmosphere',1.01325],kgcm2:['kg per cm\u00b2',0.980665],mmhg:['mm of mercury',0.00133322],mh2o:['Metre of water',0.0980665]}},
+  speed:{t:'Speed',base:'kmh',u:{kmh:['km per hour',1],ms:['Metre per second',3.6],mph:['Miles per hour',1.609344],kn:['Knot',1.852],fps:['Feet per second',1.09728]}},
+  time:{t:'Time',base:'s',u:{s:['Second',1],min:['Minute',60],h:['Hour',3600],d:['Day',86400],wk:['Week',604800],yr:['Year (365 d)',31536000]}},
+  gauge:{t:'Wire gauge',base:'mm',u:{}}
+};
+function toC(x,u){return u==='F'?(x-32)*5/9:u==='K'?x-273.15:x}
+function fromC(c,u){return u==='F'?c*9/5+32:u==='K'?c+273.15:c}
+function awgMm(n){return 0.127*Math.pow(92,(36-n)/39)}
+var SWG={1:7.620,2:7.010,4:5.893,6:4.877,8:4.064,10:3.251,12:2.642,14:2.032,16:1.626,18:1.219,20:0.914,22:0.711,24:0.559,26:0.457}; 
+function convVal(cat,x,from,to){if(cat==='temp')return fromC(toC(x,from),to);var U=CONVCAT[cat].u;return x*U[from][1]/U[to][1]}
+function convNum(v){if(v===0)return'0';var a=Math.abs(v);if(a>=1e9||a<1e-6)return v.toExponential(4);var d=a>=1000?2:a>=1?4:6;return String(+v.toFixed(d))}
 function toSqm(v,u){return UNIT[u]?v*UNIT[u].m:v}
 // measured (net) area against the area written in the record; rec={a:sq m,u:unit}
 function recCmp(net,sig,rec){if(!rec||!(rec.a>0)||!(net>0))return null;var d=net-rec.a;return{d:d,pct:d/rec.a*100,within:Math.abs(d)<=2*sig}}
@@ -3228,7 +3248,7 @@ function renderMeasure(){
       +backupCard()
       +'<div class="card hs"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'
       +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>'
-      +'<button id="bConv" class="lnk">&#128260; Unit converter (cent, sq ft, guntha &hellip;)</button>';
+      +'<div class="card"><b>Converters</b> <span class="mut small">land, distance, angle, water, electricity, temperature &hellip;</span><div class="kchips" style="margin:8px 0 0"><button id="bConv">Land</button>'+Object.keys(CONVCAT).map(function(c){return'<button data-cv="'+c+'">'+CONVCAT[c].t+'</button>'}).join('')+'</div></div>';
   }else{
     // ---- a plot in progress: how it is going, then the result and what to do next
     var wayName={gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way];
@@ -3315,7 +3335,8 @@ function renderMeasure(){
   if(q('#bWalkCancel'))q('#bWalkCancel').onclick=cancelWalk;
   if(q('#bSave'))q('#bSave').onclick=savePlot;
   if(q('#bToMap'))q('#bToMap').onclick=function(){M.refit=true;S.tab='map';render()};
-  if(q('#bConv'))q('#bConv').onclick=convSheet;
+  if(q('#bConv'))q('#bConv').onclick=function(){convSheet('land')};
+  document.querySelectorAll('button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
   if(q('#bTape'))q('#bTape').onclick=function(){tapeSheet()};
   if(q('#bField'))q('#bField').onclick=fpSheet;
   if(q('#bPlace'))q('#bPlace').onclick=placeOnMap;
@@ -3475,10 +3496,13 @@ function renderDetail(p){
   };
 }
 
-var CONV={v:'1',u:'cent'};
-function convSheet(){
+var CONV={v:'1',u:'cent',c:'land',o:{}};
+function convChips(cur){return'<div class="kchips" id="cvCat">'+['land'].concat(Object.keys(CONVCAT)).filter(function(c){return c!=='elec'||true}).map(function(c){return'<button data-c="'+c+'"'+(c===cur?' class="on"':'')+'>'+(c==='land'?'Land':CONVCAT[c].t)+'</button>'}).join('')+'</div>'}
+function convSheet(cat){
+  if(typeof cat!=='string')cat=CONV.c||'land';if(cat!=='land'&&!CONVCAT[cat])cat='land';CONV.c=cat;
+  if(cat!=='land')return convOther(cat);
   var keys=Object.keys(UNIT);
-  sheet('<h3>Unit converter</h3><div class="mut small">Type an area, pick its unit. Tap any row to start from that unit.</div>'
+  sheet('<h3>Unit converter</h3>'+convChips('land')+'<div class="mut small">Type an area, pick its unit. Tap any row to start from that unit.</div>'
     +'<div class="row"><input id="cvV" inputmode="decimal" value="'+esc(CONV.v)+'" autocomplete="off"><select id="cvU" style="flex:0 0 160px">'+keys.map(function(k){return'<option value="'+k+'"'+(k===CONV.u?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select></div>'
     +'<div id="cvOut"></div>'
     +'<div class="mut small" style="margin-top:8px">Cent and dismil are the same. Ground is the Chennai one (2400 sq ft). Kanal and marla are the Punjab ones (1 kanal = 20 marla). Bigha, biswa and others change from state to state, so they are not here.</div>'
@@ -3491,6 +3515,41 @@ function convSheet(){
     $('#cvOut').querySelectorAll('tr[data-u]').forEach(function(tr){tr.onclick=function(){var c=tr.dataset.u;$('#cvV').value=String(+UNIT[c].f(a).toFixed(6));$('#cvU').value=c;draw()}});
   };
   $('#cvV').oninput=draw;$('#cvU').onchange=draw;$('#cvOk').onclick=closeSheet;draw();
+  document.querySelectorAll('#cvCat button').forEach(function(b){b.onclick=function(){convSheet(b.dataset.c)}});
+}
+function convGauge(){
+  var O=CONV.o.gauge||(CONV.o.gauge={v:'14',u:'awg'});
+  sheet('<h3>Wire gauge</h3>'+convChips('gauge')+'<div class="mut small">Gauge number to wire thickness. A bigger gauge number means a thinner wire.</div>'
+    +'<div class="row"><input id="cvV" inputmode="decimal" value="'+esc(O.v)+'" autocomplete="off"><select id="cvU" style="flex:0 0 160px"><option value="awg"'+(O.u==='awg'?' selected':'')+'>AWG</option><option value="swg"'+(O.u==='swg'?' selected':'')+'>SWG</option><option value="mm"'+(O.u==='mm'?' selected':'')+'>Diameter mm</option></select></div>'
+    +'<div id="cvOut"></div><div class="mut small" style="margin-top:8px">SWG here is the common sizes only (1 to 26, even numbers). House wire in India is sold by mm\u00b2 (1, 1.5, 2.5, 4 &hellip;), which is the area row.</div><div class="row" style="margin-top:8px"><button id="cvOk" class="pri">Close</button></div>');
+  var draw=function(){
+    var raw=$('#cvV').value,x=parseFloat(raw.replace(',','.')),u=$('#cvU').value,d=null;O.v=raw;O.u=u;
+    if(isFinite(x)){if(u==='awg'&&x>=0&&x<=40)d=awgMm(x);else if(u==='swg'&&SWG[x])d=SWG[x];else if(u==='mm'&&x>0)d=x}
+    if(d==null){$('#cvOut').innerHTML='<div class="mut small" style="margin:10px 0">'+(u==='swg'?'Type 1, 2, 4, 6 ... 26.':u==='awg'?'Type an AWG number from 0 to 40.':'Type a number.')+'</div>';return}
+    var ar=Math.PI*d*d/4,ag=Math.round(36-39*Math.log(d/0.127)/Math.log(92));
+    $('#cvOut').innerHTML='<table><tr><td>Diameter</td><td>'+convNum(d)+' mm</td></tr><tr><td>Diameter</td><td>'+convNum(d/25.4)+' inch</td></tr><tr><td>Area</td><td>'+convNum(ar)+' mm\u00b2</td></tr><tr><td>Nearest AWG</td><td>'+ag+'</td></tr></table>';
+  };
+  $('#cvV').oninput=draw;$('#cvU').onchange=draw;$('#cvOk').onclick=closeSheet;draw();
+  document.querySelectorAll('#cvCat button').forEach(function(b){b.onclick=function(){convSheet(b.dataset.c)}});
+}
+function convOther(cat){
+  if(cat==='gauge')return convGauge();
+  var C=CONVCAT[cat],keys=Object.keys(C.u),O=CONV.o[cat]||(CONV.o[cat]={v:'1',u:keys[0]});
+  var note={length:'Tap a row to start from that unit.',angle:'Slope in the last row: how steep a ground or roof is.',volume:'Tank or well water: litres and cubic metres. 1 cubic metre = 1000 litres.',weight:'1 quintal = 100 kg.',temp:'Tap a row to start from that unit.',power:'1 hp is about 746 W. 1 kW running for 1 hour = 1 unit of electricity (1 kWh).',energy:'Your electricity bill unit is the kilowatt-hour (kWh).',elec:'Volt and ampere cannot be converted into each other. Watts = volts \u00d7 amps.',pressure:'Tyre, pump and pipe pressure. 1 kg/cm\u00b2 is about 1 bar.',speed:'Tap a row to start from that unit.',time:'Tap a row to start from that unit.'}[cat]||'';
+  sheet('<h3>'+C.t+' converter</h3>'+convChips(cat)+'<div class="mut small">'+note+'</div>'
+    +'<div class="row"><input id="cvV" inputmode="decimal" value="'+esc(O.v)+'" autocomplete="off"><select id="cvU" style="flex:0 0 160px">'+keys.map(function(k){return'<option value="'+k+'"'+(k===O.u?' selected':'')+'>'+C.u[k][0]+'</option>'}).join('')+'</select></div>'
+    +'<div id="cvOut"></div><div class="row" style="margin-top:8px"><button id="cvOk" class="pri">Close</button></div>');
+  var draw=function(){
+    var raw=$('#cvV').value,x=parseFloat(raw.replace(',','.')),u=$('#cvU').value;O.v=raw;O.u=u;
+    if(!isFinite(x)||(cat!=='angle'&&x<0)){$('#cvOut').innerHTML='<div class="mut small" style="margin:10px 0">Type a number.</div>';return}
+    var rows=keys.map(function(c){return'<tr data-u="'+c+'" style="cursor:pointer'+(c===u?';font-weight:700':'')+'"><td>'+C.u[c][0]+'</td><td>'+convNum(convVal(cat,x,u,c))+'</td></tr>'}).join('');
+    if(cat==='elec'){var A=CONVCAT.elec.alt;rows+='<tr><td colspan="2" style="padding-top:10px"><b>Amps</b> <span class="mut small">(same box, as ampere)</span></td></tr>'+Object.keys(A).map(function(c){return'<tr><td>'+A[c][0]+'</td><td>'+convNum(x*C.u[u][1]/A[c][1]*(1))+'</td></tr>'}).join('')}
+    if(cat==='angle'){var dg=convVal('angle',x,u,'deg'),sl=Math.abs(dg%180)===90?null:Math.tan(dg*Math.PI/180)*100;rows+='<tr><td>Slope (rise per 100 run)</td><td>'+(sl==null?'vertical':convNum(sl)+' %')+'</td></tr>'}
+    $('#cvOut').innerHTML='<table>'+rows+'</table>';
+    $('#cvOut').querySelectorAll('tr[data-u]').forEach(function(tr){tr.onclick=function(){var c=tr.dataset.u;$('#cvV').value=convNum(convVal(cat,x,u,c));$('#cvU').value=c;draw()}});
+  };
+  $('#cvV').oninput=draw;$('#cvU').onchange=draw;$('#cvOk').onclick=closeSheet;draw();
+  document.querySelectorAll('#cvCat button').forEach(function(b){b.onclick=function(){convSheet(b.dataset.c)}});
 }
 function renderMore(){
   var st=S.settings;
