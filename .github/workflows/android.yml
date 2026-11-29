@@ -1,0 +1,66 @@
+# Builds the Android app (Capacitor) from the same web code.
+# Run it by hand: GitHub -> Actions -> "Android build" -> Run workflow.
+#   * always makes a debug APK you can install on a phone to test
+#   * tick "release" to also make the signed AAB for the Play Store (needs the 4 secrets below)
+# Secrets (Settings -> Secrets and variables -> Actions): ANDROID_KEYSTORE_B64 (the .jks file as base64),
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+# The web app's own tests are NOT run here; run "node tests/run_all.js" before pushing.
+name: Android build
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Also build the signed release AAB for the Play Store'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+      - name: Build the Android project
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.${{ github.run_number }}.0
+        run: npm run android:prepare
+      - name: Debug APK (for testing on a phone)
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: land-alavu-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+      - name: Release AAB (Play Store)
+        if: ${{ inputs.release }}
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KS_B64" || { echo "Signing secrets are missing"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          ./gradlew bundleRelease
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+            app/build/outputs/bundle/release/app-release.aab "$KS_ALIAS"
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | head -3
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.release }}
+        with:
+          name: land-alavu-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

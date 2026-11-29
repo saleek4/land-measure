@@ -144,7 +144,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await page.click('#bMap'); await page.waitForSelector('#mBack');
   await page.waitForFunction(() => /Viewing: Map plot A/.test(document.querySelector('#mpanel').innerText), null, { timeout: 3000 }).catch(() => {}); ok(/Viewing: Map plot A/.test(await panel()), 'saved plot opens on the satellite map'); await page.waitForTimeout(300);
   await page.screenshot({ path: TH.shot('map8_view.png') });
-  await page.click('#mCopy'); await page.waitForSelector('#mUndo'); d = await draft();
+  await page.click('#mCopy'); await page.click('#sheet button:has-text("Edit a copy")'); await page.waitForSelector('#mUndo'); d = await draft();
   ok(d.corners.length === 4 && /copy/.test(d.name), 'edit a copy loads the points into the draft');
   // from Measure tab
   await page.click('nav button[data-tab=measure]'); ok(await page.isVisible('#bToMap'), 'Measure tab has satellite map button');

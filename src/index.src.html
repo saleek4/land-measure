@@ -640,6 +640,82 @@ function planOutline(g,w,h,maxN){
   P=P.slice(s0).concat(P.slice(0,s0));
   return{pts:P.map(function(p){return{x:p[0]/w,y:p[1]/h}}),area:blob.size/n};
 }
+// ---------- point from two tape lengths (a corner that GPS or the map cannot give well) ----------
+// a, b = two known points {x,y} in metres; da, db = tape lengths from a and from b to the wanted point.
+// Two points fit (one each side of the line a-b). near = where the point is now: the nearer fit is chosen, the other is returned as alt.
+// A small mismatch (tape error) is tolerated: the circles are then taken as touching. gap = how far the lengths are from meeting.
+function circleFix(a,b,da,db,near){
+  var dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(!(d>1e-6)||!(da>0)||!(db>0))return{ok:false,err:'bad',gap:0};
+  var gap=0;if(da+db<d)gap=d-(da+db);else if(Math.abs(da-db)>d)gap=Math.abs(da-db)-d;
+  var tol=0.10+0.01*d;
+  if(gap>tol)return{ok:false,err:'far',gap:gap,d:d};
+  var x=(da*da-db*db+d*d)/(2*d),h2=da*da-x*x,h=h2>0?Math.sqrt(h2):0;
+  if(gap>0){h=0;if(da+db<d)x=da+gap/2;else if(da>db)x=(da+d+db)/2;else x=(d-da-db)/2}
+  var ux=dx/d,uy=dy/d,p1={x:a.x+ux*x-uy*h,y:a.y+uy*x+ux*h},p2={x:a.x+ux*x+uy*h,y:a.y+uy*x-ux*h};
+  var pick=p1,alt=p2;
+  if(near){var d1=Math.hypot(p1.x-near.x,p1.y-near.y),d2=Math.hypot(p2.x-near.x,p2.y-near.y);if(d2<d1){pick=p2;alt=p1}}
+  return{ok:true,p:pick,alt:alt,h:h,gap:gap,d:d,thin:h<Math.max(1,0.08*d)};
+}
+// ---------- measure a corner again: combine two GPS runs of the same corner ----------
+// Runs made at different times share less error than one long run, so the gain is limited:
+// the new accuracy is never better than 70% of the better run. gap = how far apart the two runs are; bad = they disagree.
+function avgFix(old,nw,P0){
+  var a1=Math.max(old.acc||3,0.5),a2=Math.max(nw.acc||3,0.5),w1=1/(a1*a1),w2=1/(a2*a2),lat0=old.lat,lon0=old.lon;
+  var Q=toXY([old,nw],lat0,lon0),gap=Math.hypot(Q[1].x-Q[0].x,Q[1].y-Q[0].y);
+  var x=(w1*Q[0].x+w2*Q[1].x)/(w1+w2),y=(w1*Q[0].y+w2*Q[1].y)/(w1+w2),q=fromXY(x,y,lat0,lon0);
+  var acc=Math.max(Math.sqrt(1/(w1+w2)),0.7*Math.min(a1,a2));
+  return{lat:q.lat,lon:q.lon,acc:acc,gap:gap,bad:gap>2*Math.hypot(a1,a2)+1,runs:(old.runs||1)+(nw.runs||1)};
+}
+// ---------- read plots from a KML or GeoJSON text (Google Earth, QGIS, other apps) ----------
+// returns {plots:[{name,corners:[{lat,lon}],holes:[[{lat,lon}]]}],skipped:n}. Only closed outlines count: Polygon, MultiPolygon,
+// and a closed LineString (a path drawn right around a plot). Open lines and broken polygons are counted in skipped; pins (points) are ignored.
+function polyRing(pts){
+  var o=[];
+  for(var i=0;i<pts.length;i++){var p=pts[i];if(!p||!isFinite(p.lat)||!isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)return null;var q=o[o.length-1];if(q&&Math.abs(q.lat-p.lat)<1e-9&&Math.abs(q.lon-p.lon)<1e-9)continue;o.push({lat:p.lat,lon:p.lon})}
+  if(o.length>1&&Math.abs(o[0].lat-o[o.length-1].lat)<1e-9&&Math.abs(o[0].lon-o[o.length-1].lon)<1e-9)o.pop();
+  return o.length>=3&&o.length<=5000?o:null;
+}
+function kmlCoords(t){
+  var out=[];String(t||'').trim().split(/\s+/).forEach(function(s){if(!s)return;var a=s.split(',');if(a.length<2)return;var lon=parseFloat(a[0]),lat=parseFloat(a[1]);if(isFinite(lat)&&isFinite(lon))out.push({lat:lat,lon:lon})});
+  return out;
+}
+function xmlUn(s){return String(s||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').trim()}
+function plotsFromText(text){
+  var res={plots:[],skipped:0},T=String(text||'').replace(/^﻿/,'').trim();
+  var add=function(name,outer,holes){var o=polyRing(outer);if(!o){res.skipped++;return}var hs=[];(holes||[]).forEach(function(h){var r=polyRing(h);if(r)hs.push(r)});if(res.plots.length<2000)res.plots.push({name:name||'',corners:o,holes:hs})};
+  if(T.charAt(0)==='{'||T.charAt(0)==='['){
+    var j;try{j=JSON.parse(T)}catch(e){return res}
+    var ll=function(a){return(a||[]).map(function(c){return{lon:+c[0],lat:+c[1]}})};
+    var geom=function(g,name){
+      if(!g)return;
+      if(g.type==='Polygon'&&g.coordinates&&g.coordinates.length)add(name,ll(g.coordinates[0]),g.coordinates.slice(1).map(ll));
+      else if(g.type==='MultiPolygon')(g.coordinates||[]).forEach(function(pg,i){if(pg&&pg.length)add(name&&g.coordinates.length>1?name+' '+(i+1):name,ll(pg[0]),pg.slice(1).map(ll))});
+      else if(g.type==='GeometryCollection')(g.geometries||[]).forEach(function(x){geom(x,name)});
+      else if(g.type==='LineString'){var r=ll(g.coordinates),f=r[0],l=r[r.length-1];if(r.length>=4&&f&&l&&Math.abs(f.lat-l.lat)<1e-9&&Math.abs(f.lon-l.lon)<1e-9)add(name,r,[]);else res.skipped++}
+      else if(g.type!=='Point'&&g.type!=='MultiPoint')res.skipped++;
+    };
+    var feat=function(f){if(!f)return;if(f.type==='FeatureCollection')(f.features||[]).forEach(feat);else if(f.type==='Feature')geom(f.geometry,f.properties&&(f.properties.name||f.properties.Name)||'');else geom(f,'')};
+    if(Array.isArray(j))j.forEach(feat);else feat(j);
+    return res;
+  }
+  if(!/<kml|<Placemark|<Polygon/i.test(T))return res;
+  var pm=T.match(/<Placemark[\s\S]*?<\/Placemark>/gi)||[T];
+  pm.forEach(function(P){
+    var nm=(P.match(/<name>([\s\S]*?)<\/name>/i)||[])[1],name=nm?xmlUn(nm):'',k=0,many=(P.match(/<Polygon[\s>]/gi)||[]).length>1;
+    var got=false;
+    (P.match(/<Polygon[\s\S]*?<\/Polygon>/gi)||[]).forEach(function(pg){
+      var ob=(pg.match(/<outerBoundaryIs>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>/i)||[])[1];if(!ob)return;
+      var holes=(pg.match(/<innerBoundaryIs>[\s\S]*?<\/innerBoundaryIs>/gi)||[]).map(function(h){return kmlCoords((h.match(/<coordinates>([\s\S]*?)<\/coordinates>/i)||[])[1])});
+      k++;got=true;add(many?name+' '+k:name,kmlCoords(ob),holes);
+    });
+    if(!got)(P.match(/<LineString[\s\S]*?<\/LineString>/gi)||[]).forEach(function(ls){
+      var r=kmlCoords((ls.match(/<coordinates>([\s\S]*?)<\/coordinates>/i)||[])[1]),f=r[0],l=r[r.length-1];
+      if(r.length>=4&&f&&l&&Math.abs(f.lat-l.lat)<1e-9&&Math.abs(f.lon-l.lon)<1e-9)add(name,r,[]);else res.skipped++;
+    });
+  });
+  return res;
+}
 // </MATH>
 
 (function(){
@@ -686,19 +762,34 @@ function shrink(file,max){
     if(window.createImageBitmap){createImageBitmap(file).then(function(b){done(b.width,b.height,b)},viaImg)}else viaImg();
   });
 }
+// the Android app (Capacitor) puts window.Capacitor in the page; on the iPhone web app and in a browser this is null and nothing below runs
+function capP(){try{var C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?(C.Plugins||null):null}catch(e){return null}}
+// Android app: write the file to the app cache and open the system share sheet (Save to Drive / Files, WhatsApp, e-mail...).
+// Returns a promise, or null when this is not the Android app (then the normal web share / download path is used).
+function nativeShare(title,data,filename,mime){
+  var P=capP();if(!(P&&P.Filesystem&&P.Share&&window.FileReader&&filename))return null;
+  var blob=(window.Blob&&data instanceof Blob)?data:new Blob([data],{type:mime||'text/plain'});
+  return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result||'').split(',')[1]||'')};fr.onerror=function(){rej(new Error('read failed'))};fr.readAsDataURL(blob)})
+    .then(function(b64){return P.Filesystem.writeFile({path:filename,data:b64,directory:'CACHE'})})
+    .then(function(r){return P.Share.share({title:title,dialogTitle:title,url:r.uri})});
+}
 function saveBlob(title,blob,filename){
   var dl=function(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+filename)};
+  var np=nativeShare(title,blob,filename);
+  if(np){np.catch(function(e){if(!/cancel/i.test(String(e&&e.message||e)))dl()});return}
   try{if(window.File&&navigator.canShare){var f=new File([blob],filename,{type:blob.type});if(navigator.canShare({files:[f]})){navigator.share({files:[f],title:title}).catch(function(e){if(!e||e.name!=='AbortError')dl()});return}}}catch(e){}
   dl();
 }
 
-// ---------- account and cloud backup: email + password (Firebase), plain REST calls, no extra library ----------
-var FB=Object.assign({apiKey:'',projectId:''},window.LM_FB||{});
-var AK='lm.acct.v1',SKY='lm.sync.v1';
-var AC={u:load(AK,null),busy:null,err:'',t:null,note:''};
+// ---------- account and cloud backup: email code (Supabase), plain REST calls, no extra library ----------
+// To switch it on, put the project URL and the publishable key (Supabase -> Settings -> API Keys) in the two quotes below.
+// The publishable key is made to be public. NEVER put the secret / service_role key or the database password here.
+var SB=Object.assign({url:'',key:''},window.LM_SB||{});
+var AK='lm.acct.v1',SKY='lm.sync.v1',PK='lm.acctpend.v1';
+var AC={u:load(AK,null),busy:null,err:'',t:null,pend:load(PK,null)};
 var SY=Object.assign({h:{},dead:{},dirty:false,last:0,uid:''},load(SKY,{}));
 var NOTOUCH=false;
-function fbOn(){return!!(FB.apiKey&&FB.projectId)}
+function sbOn(){return!!(SB.url&&SB.key)}
 function saveSY(){store(SKY,SY)}
 // what goes to the cloud for a plot: everything except photo links (photos stay on the phone) and the change stamp
 function plotSync(p){var q=clone(p);delete q.upd;allRings(q).forEach(function(r){r.forEach(function(c){delete c.ph})});return JSON.stringify(q)}
@@ -711,54 +802,55 @@ function touchPlots(){
   if(ch){SY.dirty=true;saveSY()}
 }
 (function(){var ch=false;S.plots.forEach(function(p){if(p.upd==null){p.upd=p.ts||0;ch=true}if(SY.h[p.id]==null){SY.h[p.id]=plotSync(p);ch=true}});if(ch){store(K.plots,S.plots);saveSY()}})();
-function fbCode(e){return String(e&&e.code||e&&e.message||'')}
-function fbMsg(e){
-  var c=fbCode(e);
-  if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message)))return'No internet. It will sync when you are online.';
-  if(/EMAIL_EXISTS/.test(c))return'This email already has an account. Tap Sign in instead.';
-  if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(c))return'Wrong email or password.';
-  if(/WEAK_PASSWORD/.test(c))return'The password needs at least 6 characters.';
-  if(/INVALID_EMAIL|MISSING_EMAIL/.test(c))return'Type a valid email address.';
-  if(/MISSING_PASSWORD/.test(c))return'Type the password.';
-  if(/TOO_MANY_ATTEMPTS/.test(c))return'Too many tries. Wait a few minutes and try again.';
-  if(/OPERATION_NOT_ALLOWED/.test(c))return'Email sign-in is not switched on in Firebase yet.';
-  if(/API key not valid|API_KEY/i.test(c))return'The Firebase key in this app is not valid.';
-  if(e&&e.status===403)return'Firebase refused: check the Firestore rules.';
-  if(e&&e.status===404)return'The Firestore database is not created yet in Firebase.';
-  if(/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED/.test(c))return'Please sign in again.';
+function sbMsg(e){
+  var c=String(e&&e.code||''),m=String(e&&e.message||'');
+  if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(m))return'No internet. It will sync when you are online.';
+  if(c==='otp_expired'||/token has expired|expired or is invalid/i.test(m))return'That code is wrong or has expired. Tap Send a new code.';
+  if(e&&e.status===429||/rate_limit/.test(c))return'Too many tries. Wait a minute and try again.';
+  if(c==='invalid_credentials'||/invalid login/i.test(m))return'Wrong email or password.';
+  if(c==='email_address_invalid'||c==='validation_failed'||/valid email|invalid format/i.test(m))return'Type a valid email address.';
+  if(c==='signup_disabled'||c==='otp_disabled'||c==='email_provider_disabled')return'Email sign-in is not switched on in Supabase yet.';
+  if(/invalid api key|no api key/i.test(m))return'The Supabase key in this app is not valid.';
+  if(/refresh_token|session_not_found|session_expired|invalid_grant|user_not_found|user_banned/.test(c)||/refresh token/i.test(m))return'Please sign in again.';
+  if(c==='PGRST202'||c==='42883'||c==='42P01'||(e&&e.status===404))return'The cloud tables are not set up yet. Run the SQL file in Supabase.';
+  if(/too many plots/i.test(m))return'The cloud copy is full (5000 plots).';
+  if(e&&e.status===401)return'Please sign in again.';
   return'Could not reach the cloud ('+(c||e&&e.status||'error')+').';
 }
-function fbJson(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error((j.error&&j.error.message)||'error');e.code=(j.error&&j.error.message)||'';e.status=r.status;throw e}return j})})}
-function acctUrl(ep){return'https://identitytoolkit.googleapis.com/v1/accounts:'+ep+'?key='+encodeURIComponent(FB.apiKey)}
-function acctSign(mode,email,pw){
-  return fbJson(acctUrl(mode==='up'?'signUp':'signInWithPassword'),{email:email,password:pw,returnSecureToken:true}).then(function(j){
-    AC.u={email:j.email||email,uid:j.localId,refresh:j.refreshToken,idToken:j.idToken,exp:Date.now()+(+j.expiresIn||3600)*1000-60000};store(AK,AC.u);
-    if(SY.uid&&SY.uid!==AC.u.uid){SY.dead={};SY.last=0}SY.uid=AC.u.uid;SY.dirty=true;saveSY();
+function sbErr(r,j){var e=new Error(j.msg||j.message||j.error_description||(typeof j.error==='string'?j.error:'')||'error');e.code=j.error_code||(typeof j.code==='string'?j.code:'')||(typeof j.error==='string'?j.error:'');e.status=r.status;return e}
+// one call to Supabase: tok = the signed-in user's access token (data calls); the publishable key always goes in "apikey"
+function sbReq(method,path,body,tok){
+  var h={'apikey':SB.key,'Content-Type':'application/json'};if(tok)h['Authorization']='Bearer '+tok;
+  return fetch(SB.url.replace(/\/+$/,'')+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
+    return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw sbErr(r,j||{});return j});
   });
 }
+function acctSet(j,em){
+  var u=j.user||{};AC.u={email:u.email||em,uid:u.id,refresh:j.refresh_token,idToken:j.access_token,exp:Date.now()+(+j.expires_in||3600)*1000-60000};store(AK,AC.u);
+  AC.pend=null;store(PK,null);
+  if(SY.uid&&SY.uid!==AC.u.uid){SY.dead={};SY.last=0}SY.uid=AC.u.uid;SY.dirty=true;saveSY();
+}
+function acctCode(em){return sbReq('POST','/auth/v1/otp',{email:em,create_user:true})}
+function acctVerify(em,code){return sbReq('POST','/auth/v1/verify',{type:'email',email:em,token:code}).then(function(j){acctSet(j,em)})}
+function acctPass(em,pw){return sbReq('POST','/auth/v1/token?grant_type=password',{email:em,password:pw}).then(function(j){acctSet(j,em)})}
+function pendEm(){var p=AC.pend;return p&&p.em&&Date.now()-p.ts<55*6e4?p.em:''}
 function acctToken(){
   var u=AC.u;if(!u)return Promise.reject(new Error('NOT_SIGNED_IN'));
   if(u.idToken&&Date.now()<u.exp)return Promise.resolve(u.idToken);
-  return fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FB.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(u.refresh)}).then(function(r){
-    return r.json().catch(function(){return{}}).then(function(j){
-      if(!r.ok){var c=(j.error&&j.error.message)||'';if(/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED/.test(c)){AC.u=null;store(AK,null)}var e=new Error(c||'refresh');e.code=c;e.status=r.status;throw e}
-      u.idToken=j.id_token;u.refresh=j.refresh_token||u.refresh;u.exp=Date.now()+(+j.expires_in||3600)*1000-60000;store(AK,u);return u.idToken;
-    });
+  return sbReq('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:u.refresh}).then(function(j){
+    u.idToken=j.access_token;u.refresh=j.refresh_token||u.refresh;u.exp=Date.now()+(+j.expires_in||3600)*1000-60000;store(AK,u);return u.idToken;
+  },function(e){
+    var c=String(e&&e.code||'');if(/refresh_token|session_not_found|invalid_grant|user_not_found|user_banned/.test(c)){AC.u=null;store(AK,null)}throw e;
   });
 }
-function fsBase(){return'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FB.projectId)+'/databases/(default)/documents/users/'+encodeURIComponent(AC.u.uid)+'/plots'}
-function fsReq(method,path,body,tok){
-  return fetch(fsBase()+path,{method:method,headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){
-    return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error((j.error&&j.error.status)||'firestore');e.status=r.status;e.code=(j.error&&j.error.status)||'';throw e}return j});
-  });
-}
-function fsFields(json,upd,del){return{fields:{json:{stringValue:json||''},upd:{integerValue:String(upd)},del:{booleanValue:!!del}}}}
-function fsList(tok){
+function sbPut(tok,id,json,upd,del){return sbReq('POST','/rest/v1/rpc/plot_put',{p_id:id,p_json:json,p_upd:upd,p_del:!!del},tok)}
+// reads every plot of the user, 200 at a time, until the server has no more (a server may send fewer than asked)
+function sbList(tok){
   var out=[];
-  var next=function(pt){return fsReq('GET','?pageSize=200'+(pt?'&pageToken='+encodeURIComponent(pt):''),null,tok).then(function(j){
-    (j.documents||[]).forEach(function(d){var f=d.fields||{};out.push({id:d.name.split('/').pop(),json:(f.json&&f.json.stringValue)||'',upd:+((f.upd&&f.upd.integerValue)||0),del:!!(f.del&&f.del.booleanValue)})});
-    return j.nextPageToken?next(j.nextPageToken):out});};
-  return next('');
+  var next=function(off){return sbReq('GET','/rest/v1/plots?select=id,json,upd,del&order=id.asc&limit=200&offset='+off,null,tok).then(function(a){
+    a=a||[];a.forEach(function(d){out.push({id:d.id,json:d.json||'',upd:+d.upd||0,del:!!d.del})});
+    return a.length?next(off+a.length):out});};
+  return next(0);
 }
 // newest copy wins, plot by plot. A deleted plot leaves a small "deleted" note in the cloud so other phones remove it too.
 function syncMerge(tok,rem){
@@ -770,23 +862,23 @@ function syncMerge(tok,rem){
       if(r.del){if(l){S.plots=S.plots.filter(function(x){return x.id!==id});delete SY.h[id];changed=true}SY.dead[id]=r.upd}
       else{try{var np=JSON.parse(r.json);np.upd=r.upd;if(l)keepPh(np,l);S.plots=S.plots.filter(function(x){return x.id!==id});S.plots.push(np);SY.h[id]=plotSync(np);delete SY.dead[id];changed=true}catch(e){}}
     }else if(!r||lt>r.upd){
-      if(l)jobs.push(fsReq('PATCH','/'+encodeURIComponent(id),fsFields(plotSync(l),l.upd||l.ts||0,false),tok));
-      else if(d)jobs.push(fsReq('PATCH','/'+encodeURIComponent(id),fsFields('',d,true),tok));
+      if(l)jobs.push(sbPut(tok,id,plotSync(l),l.upd||l.ts||0,false));
+      else if(d)jobs.push(sbPut(tok,id,'',d,true));
     }
   });
   if(changed){S.plots.sort(function(a,b){return b.ts-a.ts});NOTOUCH=true;savePlots();NOTOUCH=false;try{gcPhotos()}catch(e){}}
   return Promise.all(jobs).then(function(){return changed});
 }
 function syncNow(){
-  if(!fbOn()||!AC.u)return Promise.resolve();
+  if(!sbOn()||!AC.u)return Promise.resolve();
   if(AC.busy)return AC.busy;
   AC.err='';acctUi();
-  var run=function(retry){return acctToken().then(function(tok){return fsList(tok).then(function(rem){return syncMerge(tok,rem)})}).catch(function(e){if(e&&e.status===401&&retry&&AC.u){AC.u.exp=0;return run(false)}throw e})};
-  AC.busy=run(true).then(function(changed){SY.dirty=false;SY.last=Date.now();saveSY();AC.err='';if(changed&&S.tab==='plots'&&!S.viewId)renderPlots()}).catch(function(e){AC.err=fbMsg(e)}).then(function(){AC.busy=null;acctUi()});
+  var run=function(retry){return acctToken().then(function(tok){return sbList(tok).then(function(rem){return syncMerge(tok,rem)})}).catch(function(e){if(e&&e.status===401&&retry&&AC.u){AC.u.exp=0;return run(false)}throw e})};
+  AC.busy=run(true).then(function(changed){SY.dirty=false;SY.last=Date.now();saveSY();AC.err='';if(changed&&S.tab==='plots'&&!S.viewId)renderPlots()}).catch(function(e){AC.err=sbMsg(e)}).then(function(){AC.busy=null;acctUi()});
   return AC.busy;
 }
-function syncSoon(){if(!fbOn()||!AC.u)return;clearTimeout(AC.t);AC.t=setTimeout(function(){syncNow()},1500)}
-function cloudOk(){return fbOn()&&!!AC.u&&!SY.dirty&&SY.last>0}
+function syncSoon(){if(!sbOn()||!AC.u)return;clearTimeout(AC.t);AC.t=setTimeout(function(){syncNow()},1500)}
+function cloudOk(){return sbOn()&&!!AC.u&&!SY.dirty&&SY.last>0}
 function acctAgo(){if(!SY.last)return'not yet';var m=Math.floor((Date.now()-SY.last)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' days ago'}
 function acctStatus(){
   if(!AC.u)return esc(AC.err||'');
@@ -796,27 +888,44 @@ function acctStatus(){
 }
 function acctUi(){var el=$('#acMsg');if(el)el.innerHTML=acctStatus();if(S.tab==='plots'&&!S.viewId&&!document.activeElement.matches('#fSearch'))renderPlots()}
 function acctCardHTML(){
-  var t='<div class="card"><h2>Account and cloud backup</h2>';
-  if(!fbOn())return t+'<div class="mut small">Not switched on in this version yet. Use the file backup above.</div></div>';
-  if(!AC.u)return t+'<div class="mut small">Sign in with your email. Your plots are then saved in your own account and come back on any phone, even if you delete the icon.</div><label>Email</label><input id="acE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" placeholder="you@gmail.com"><label>Password</label><input id="acP" type="password" autocomplete="current-password" placeholder="at least 6 characters"><div class="row" style="margin-top:10px"><button class="pri" id="acIn">Sign in</button><button id="acUp">Create account</button></div><button id="acForgot" style="width:100%;margin-top:8px">Forgot password</button><div class="small" id="acMsg" style="margin-top:8px;color:var(--bad)">'+acctStatus()+'</div><div class="mut small" style="margin-top:6px">First time: tap Create account. Only plots are saved in the cloud. Photos of points stay on the phone.</div></div>';
-  return t+'<div class="small">Signed in as <b>'+esc(AC.u.email)+'</b></div><div class="small" id="acMsg" style="margin-top:6px">'+acctStatus()+'</div><div class="row" style="margin-top:10px"><button class="pri" id="acSync">Sync now</button><button id="acOut">Sign out</button></div><div class="mut small" style="margin-top:8px">Plots sync by themselves when you save, change or delete one. Photos of points stay on the phone.</div></div>';
+  var t='<div class="card"><h2>Account and cloud backup</h2>',msg='<div class="small" id="acMsg" style="margin-top:8px;color:var(--bad)">'+acctStatus()+'</div>';
+  if(!sbOn())return t+'<div class="mut small">Not switched on in this version yet. Use the file backup above.</div></div>';
+  if(!AC.u){
+    var pe=pendEm();
+    if(pe)return t+'<div class="small">We sent a code to <b>'+esc(pe)+'</b>. Type it here.</div><label>Code from the email</label><input id="acC" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"><div class="row" style="margin-top:10px"><button class="pri" id="acVer">Sign in</button><button id="acAgain">Send a new code</button></div><button id="acBack" style="width:100%;margin-top:8px">Use another email</button>'+msg+'<div class="mut small" style="margin-top:6px">Check the spam folder too. The mail can take a minute.</div></div>';
+    return t+'<div class="mut small">Sign in with your email. Your plots are then saved in your own account and come back on any phone, even if you delete the icon. No password: we email you a code.</div><label>Email</label><input id="acE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" placeholder="you@gmail.com"><button class="pri" id="acCode" style="width:100%;margin-top:10px">Send me a code</button>'+msg+'<div class="mut small" style="margin-top:6px">First time and next times are the same. Only plots are saved in the cloud. Photos of points stay on the phone.</div><details class="tip"><summary>Sign in with a password (test accounts)</summary><div><label>Password (uses the email above)</label><input id="acP" type="password" autocomplete="current-password"><button id="acIn" style="width:100%;margin-top:8px">Sign in with password</button></div></details></div>';
+  }
+  return t+'<div class="small">Signed in as <b>'+esc(AC.u.email)+'</b></div><div class="small" id="acMsg" style="margin-top:6px">'+acctStatus()+'</div><div class="row" style="margin-top:10px"><button class="pri" id="acSync">Sync now</button><button id="acOut">Sign out</button></div><div class="mut small" style="margin-top:8px">Plots sync by themselves when you save, change or delete one. Photos of points stay on the phone.</div><details class="tip"><summary>Delete my account</summary><div><div class="mut small">Deletes your account and every plot saved in the cloud. Plots on this phone stay.</div><button class="danger" id="acDel" style="width:100%;margin-top:8px">Delete my account</button></div></details></div>';
+}
+function acctRefresh(){if(S.tab==='more')renderMore();else if(S.tab==='plots')renderPlots()}
+function acctSend(em){
+  em=(em||'').trim().toLowerCase();
+  if(!em||em.indexOf('@')<1){AC.err='Type a valid email address.';acctUi();return}
+  if(AC.busy)return;AC.err='';var m=$('#acMsg');if(m)m.textContent='Sending the code…';
+  AC.busy=acctCode(em).then(function(){AC.busy=null;AC.pend={em:em,ts:Date.now()};store(PK,AC.pend);toast('Code sent. Check your email.');renderMore()}).catch(function(e){AC.busy=null;AC.err=sbMsg(e);acctUi()});
+}
+function acctSignIn(how){
+  var em=how==='code'?pendEm():(($('#acE')||{}).value||'').trim().toLowerCase(),v;
+  if(how==='code'){v=(($('#acC')||{}).value||'').replace(/\D/g,'');if(!em){renderMore();return}if(v.length<6){AC.err='Type the code from the email (6 digits or more).';acctUi();return}}
+  else{v=($('#acP')||{}).value||'';if(!em||!v){AC.err='Type your email and password.';acctUi();return}}
+  if(AC.busy)return;AC.err='';var m=$('#acMsg');if(m)m.textContent='Signing in…';
+  AC.busy=(how==='code'?acctVerify(em,v):acctPass(em,v)).then(function(){AC.busy=null;return syncNow()}).then(function(){toast('Signed in');acctRefresh()}).catch(function(e){AC.busy=null;AC.err=sbMsg(e);acctUi()});
+}
+function acctDelete(){
+  if(AC.busy)return;AC.err='';var m=$('#acMsg');if(m)m.textContent='Deleting…';
+  var run=function(retry){return acctToken().then(function(tok){return sbReq('POST','/rest/v1/rpc/delete_my_account',{},tok)}).catch(function(e){if(e&&e.status===401&&retry&&AC.u){AC.u.exp=0;return run(false)}throw e})};
+  AC.busy=run(true).then(function(){AC.busy=null;AC.u=null;store(AK,null);SY.uid='';SY.dead={};SY.last=0;SY.dirty=false;saveSY();AC.err='';toast('Account and cloud copy deleted. Plots on this phone stay.');acctRefresh()}).catch(function(e){AC.busy=null;AC.err=sbMsg(e);acctUi()});
 }
 function acctBind(){
   var b;
-  if((b=$('#acIn')))b.onclick=function(){acctDo('in')};
-  if((b=$('#acUp')))b.onclick=function(){acctDo('up')};
-  if((b=$('#acForgot')))b.onclick=function(){
-    var em=($('#acE').value||'').trim();if(!em){AC.err='Type your email first.';acctUi();return}
-    fbJson(acctUrl('sendOobCode'),{requestType:'PASSWORD_RESET',email:em}).then(function(){toast('Password reset email sent. Check your inbox and spam.')}).catch(function(e){AC.err=fbMsg(e);acctUi()});
-  };
+  if((b=$('#acCode')))b.onclick=function(){acctSend(($('#acE').value||''))};
+  if((b=$('#acAgain')))b.onclick=function(){acctSend(pendEm())};
+  if((b=$('#acBack')))b.onclick=function(){AC.pend=null;store(PK,null);AC.err='';renderMore()};
+  if((b=$('#acVer')))b.onclick=function(){acctSignIn('code')};
+  if((b=$('#acIn')))b.onclick=function(){acctSignIn('pw')};
   if((b=$('#acSync')))b.onclick=function(){syncNow()};
   if((b=$('#acOut')))b.onclick=function(){choose('Sign out?','Your plots stay on this phone but stop syncing. Sign in again to continue.',[{label:'Sign out',val:true,cls:'danger'},{label:'Stay signed in',val:false}]).then(function(v){if(v){AC.u=null;store(AK,null);AC.err='';renderMore()}})};
-}
-function acctDo(mode){
-  var em=($('#acE').value||'').trim(),pw=$('#acP').value||'';
-  if(!em||!pw){AC.err='Type your email and password.';acctUi();return}
-  if(AC.busy)return;AC.err='';$('#acMsg').textContent=mode==='up'?'Creating account…':'Signing in…';
-  AC.busy=acctSign(mode,em,pw).then(function(){AC.busy=null;return syncNow()}).then(function(){toast(mode==='up'?'Account created':'Signed in');if(S.tab==='more')renderMore();else if(S.tab==='plots')renderPlots()}).catch(function(e){AC.busy=null;AC.err=fbMsg(e);acctUi()});
+  if((b=$('#acDel')))b.onclick=function(){choose('Delete your account?','This deletes your account and every plot saved in the cloud. Plots on this phone stay. It cannot be undone.',[{label:'Delete my account',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(v){if(v)acctDelete()})};
 }
 
 // ---------- formatting ----------
@@ -846,6 +955,8 @@ function showText(title,text){
 }
 function share(title,text,filename,mime,done){
   var ok=function(){if(done)done()};
+  var np=filename?nativeShare(title,text,filename,mime):null;
+  if(np){np.then(ok,function(e){if(!/cancel/i.test(String(e&&e.message||e)))showText(title,text)});return}
   try{
     if(filename&&window.File&&navigator.canShare){var f=new File([text],filename,{type:mime||'text/plain'});if(navigator.canShare({files:[f]})){navigator.share({files:[f],title:title}).then(ok,function(e){if(!e||e.name!=='AbortError')showText(title,text)});return}}
     if(navigator.share){navigator.share({title:title,text:text}).then(ok,function(e){if(!e||e.name!=='AbortError')showText(title,text)});return}
@@ -866,17 +977,17 @@ function backupNow(after){
 function isStandalone(){return window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function isIOS(){return/iPhone|iPad|iPod/.test(navigator.userAgent||'')}
 function backupAsk(){
-  if(!backupNeeded()||(fbOn()&&AC.u))return;var lb=lastBackup();
+  if(!backupNeeded()||(sbOn()&&AC.u))return;var lb=lastBackup();
   if(lb&&Date.now()-lb.t<864e5)return;
   if(Date.now()-load(LBA,0)<3*36e5)return;store(LBA,Date.now());
-  var acct=fbOn();
+  var acct=sbOn();
   choose('Back up your plots?','Saved plots live only inside this app. If you delete the Home Screen icon or clear Safari data, they are erased for good. '+(acct?'Sign in with your email to keep them in your account, or save a backup file.':'Save a backup file to Files, iCloud Drive or WhatsApp now.'),(acct?[{label:'Sign in / create account',val:'acct',cls:'pri'},{label:'Back up to a file',val:'file'}]:[{label:'Back up now',val:'file',cls:'pri'}]).concat([{label:'Later',val:false}])).then(function(v){if(v==='file')backupNow();else if(v==='acct'){S.tab='more';render()}});
 }
 function backupCard(){
   var h='';
   if(isIOS()&&!isStandalone())h+='<div class="card"><div class="small"><b>This is a Safari tab, not the Home Screen icon.</b> Plots saved here do not show in the icon, and the other way round. Pick one and always open it the same way.</div></div>';
   if(backupNeeded()){
-    var inn=fbOn()&&AC.u,out=fbOn()&&!AC.u;
+    var inn=sbOn()&&AC.u,out=sbOn()&&!AC.u;
     h+='<div class="card" style="border:2px solid var(--warn)"><h2>Back up your plots</h2><div class="small">'+(inn?'Waiting to sync to your account. '+(AC.err?esc(AC.err)+' ':''):'')+'Last file backup: '+backupAgo()+'. Plots live only inside this app. Deleting the Home Screen icon or clearing Safari data erases all of them.</div>'
       +(inn?'<button class="pri" id="bSyncNow" style="width:100%;margin-top:10px">Sync now</button><button id="bNow" style="width:100%;margin-top:8px">Back up to a file</button>':out?'<button class="pri" id="bSign" style="width:100%;margin-top:10px">Sign in to save in your account</button><button id="bNow" style="width:100%;margin-top:8px">Back up to a file</button>':'<button class="pri" id="bNow" style="width:100%;margin-top:10px">Back up now</button>')+'</div>';
   }
@@ -947,16 +1058,27 @@ function placeOnMap(){
   M.refit=true;S.tab='map';render();
   toast(MS.add==='centre'?'Move the map so the pin is on the corner, then tap Add':'Tap the corner on the map. It joins this plot as a map point');
 }
-function startCapture(replaceIdx){
+function startCapture(replaceIdx,avg){
   startMotion();startGPS();
-  S.cap={samples:[],moved:0,t0:Date.now(),dur:S.settings.dur*1000,lastTs:0,replace:(typeof replaceIdx==='number')?replaceIdx:-1};
+  S.cap={samples:[],moved:0,t0:Date.now(),dur:S.settings.dur*1000,lastTs:0,replace:(typeof replaceIdx==='number')?replaceIdx:-1,avg:!!avg};
   wakeOn();refresh();
 }
 function finishCapture(){
   var c=S.cap;if(!c)return;S.cap=null;wakeOff();
   if(!c.samples.length){toast(c.moved?'The phone kept moving. Hold it still and try again':'No usable GPS readings. Move to open sky and try again');refresh();return}
   var corner=averageSamples(c.samples);
-  if(c.replace>=0&&c.replace<S.draft.corners.length){var old=S.draft.corners[c.replace];if(old.note)corner.note=old.note;if(old.ph)corner.ph=old.ph;S.draft.corners[c.replace]=corner}else S.draft.corners.push(corner);
+  if(c.replace>=0&&c.replace<S.draft.corners.length){
+    var ri=c.replace,old=S.draft.corners[ri];
+    var put=function(cc){if(old.note)cc.note=old.note;if(old.ph)cc.ph=old.ph;S.draft.corners[ri]=cc;saveDraft();refresh()};
+    if(c.avg&&!placed(old)){
+      // a second run of the same corner, taken later: average it with the first (avgFix in the MATH block)
+      var r=avgFix(old,corner),both=function(){var cc=clone(corner);cc.lat=r.lat;cc.lon=r.lon;cc.acc=r.acc;cc.runs=r.runs;cc.n=(old.n||1)+(corner.n||1);cc.total=(old.total||old.n||1)+(corner.total||corner.n||1);put(cc);toast('Corner '+(ri+1)+': '+r.runs+' runs averaged, now ±'+fl(r.acc,1))};
+      if(r.bad){choose('The two runs differ','Run 1 and run 2 are '+fmtLen(r.gap)+' apart (±'+fl(old.acc,1)+' and ±'+fl(corner.acc,1)+'). GPS was probably off in one of them. Which do you want?',[{label:'Average both',val:'a'},{label:'Use the new run',val:'n',cls:'pri'},{label:'Keep the old run',val:'o'}]).then(function(v){if(v==='a')both();else if(v==='n')put(corner);else refresh()});return}
+      both();return;
+    }
+    put(corner);return;
+  }
+  S.draft.corners.push(corner);
   saveDraft();refresh();
 }
 function cancelCapture(){S.cap=null;wakeOff();refresh()}
@@ -1410,6 +1532,40 @@ function hitSide(x,y){
   for(var i=0;i<n;i++){if(n===2&&i===1)break;var a=toScr(A[i].lat,A[i].lon),b=toScr(A[(i+1)%n].lat,A[(i+1)%n].lon),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/L2)):0,d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);if(d<bd){bd=d;best=i}}
   return best;
 }
+// "2 lengths": put a point where two tape lengths from two other points meet (circleFix in the MATH block)
+function twoLenState(i,pv,nx){var t=M.e2;if(!t||t.i!==i||t.n!==act().length)t=M.e2={i:i,n:act().length,a:pv,b:nx,la:'',lb:'',flip:false};return t}
+function twoLenCalc(A,i,t){
+  var cv=function(v){v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?(inFt()?v/FT:v):0};
+  var la=cv(t.la),lb=cv(t.lb);
+  if(t.a===t.b)return{msg:'Choose two different points.'};
+  if(!la||!lb)return{msg:'Type both lengths.'};
+  var R=ringXY(A),a=R.P[t.a],b=R.P[t.b],now=R.P[i],r=circleFix(a,b,la,lb,now);
+  if(!r.ok)return{msg:r.err==='far'?'These lengths do not meet: they are about '+fmtLen(r.gap)+' off. Check the two lengths.':'Check the lengths.',bad:true};
+  var p=t.flip?r.alt:r.p,mv=Math.hypot(p.x-now.x,p.y-now.y);
+  return{ok:true,R:R,p:p,mv:mv,msg:'The point moves <b>'+fmtLen(mv)+'</b>.'+(r.gap>0?' The lengths are a little short or long; the point is put in between.':'')+(r.thin?' The two points that fit are close together. Tap Other side to see the other one.':'')+(mv>15?' That is a big move. Check the lengths and the point numbers.':'')};
+}
+function twoLenHTML(A,i,pv,nx){
+  var t=twoLenState(i,pv,nx),R=ringXY(A),c=twoLenCalc(A,i,t);
+  var opts=function(sel){return A.map(function(_,k){return k===i?'':'<option value="'+k+'"'+(k===sel?' selected':'')+'>point '+(k+1)+'</option>'}).join('')};
+  var ph=function(k){var d=Math.hypot(R.P[k].x-R.P[i].x,R.P[k].y-R.P[i].y);return(inFt()?d*FT:d).toFixed(2)};
+  return'<div class="mut small" style="margin:4px 0">Tape from two other points to this point. The point is put where both lengths meet.</div>'
+    +'<div class="edr"><span>from</span><select id="e2a" aria-label="First point">'+opts(t.a)+'</select><input id="e2la" inputmode="decimal" placeholder="now '+ph(t.a)+' '+lu()+'" value="'+esc(t.la)+'" aria-label="Length from the first point"></div>'
+    +'<div class="edr"><span>from</span><select id="e2b" aria-label="Second point">'+opts(t.b)+'</select><input id="e2lb" inputmode="decimal" placeholder="now '+ph(t.b)+' '+lu()+'" value="'+esc(t.lb)+'" aria-label="Length from the second point"></div>'
+    +'<div class="small" id="e2r" style="margin:6px 0;'+(c.bad?'color:var(--bad)':'')+'">'+c.msg+'</div>'
+    +'<div class="row"><button class="pri" id="e2Ok"'+(c.ok?'':' disabled')+'>Set point</button><button id="e2Flip">Other side</button></div>';
+}
+function twoLenBind(q,A,i){
+  var t=twoLenState(i,0,0),upd=function(){var c=twoLenCalc(A,i,t),r=q('#e2r');if(r){r.innerHTML=c.msg;r.style.color=c.bad?'var(--bad)':''}var b=q('#e2Ok');if(b)b.disabled=!c.ok};
+  q('#e2a').onchange=function(){t.a=+this.value;mapBottom()};
+  q('#e2b').onchange=function(){t.b=+this.value;mapBottom()};
+  q('#e2la').oninput=function(){t.la=this.value;upd()};
+  q('#e2lb').oninput=function(){t.lb=this.value;upd()};
+  q('#e2Flip').onclick=function(){t.flip=!t.flip;upd()};
+  q('#e2Ok').onclick=function(){
+    var c=twoLenCalc(A,i,t);if(!c.ok)return;
+    editSnap(A);c.R.P[i]=c.p;applyXY(A,c.R,[i]);M.e2=null;editDone(A);toast('Point '+(i+1)+' set from two lengths');
+  };
+}
 function editCardHTML(){
   var A=act(),e=M.edit,n=A.length;if(e.i>=n){M.edit=null;return''}
   var R=ringXY(A),ls=lenSteps(),li=Math.min(MS.estep==null?1:MS.estep,ls.length-1),ai=Math.min(MS.eang==null?1:MS.eang,ANGS.length-1),h;
@@ -1424,13 +1580,14 @@ function editCardHTML(){
      +chipsHTML('eEnd',['point '+(j+1),'point '+(e.i+1),'both'],mode==='B'?0:mode==='A'?1:2,'Moves')
      +'<div class="row" style="margin-top:8px"><button id="eMid">&#65291; Point in the middle</button><button id="eUn">&#8630; Undo edit</button>'+(canRedo()?'<button id="eRe">&#8631; Redo</button>':'')+'</div>';
   }else{
-    var ang=n>=3?interiorAt(R,e.i):null,pv=(e.i+n-1)%n,nx=(e.i+1)%n,l1=Math.hypot(R.P[e.i].x-R.P[pv].x,R.P[e.i].y-R.P[pv].y),l2=Math.hypot(R.P[nx].x-R.P[e.i].x,R.P[nx].y-R.P[e.i].y),tab=M.etab==='ang'&&ang!=null?'ang':'move',pm=M.epn||'pt';
+    var ang=n>=3?interiorAt(R,e.i):null,pv=(e.i+n-1)%n,nx=(e.i+1)%n,l1=Math.hypot(R.P[e.i].x-R.P[pv].x,R.P[e.i].y-R.P[pv].y),l2=Math.hypot(R.P[nx].x-R.P[e.i].x,R.P[nx].y-R.P[e.i].y),tab=M.etab==='ang'&&ang!=null?'ang':M.etab==='two'&&n>=3?'two':'move',pm=M.epn||'pt',tabs=['move'].concat(ang!=null?['ang']:[]).concat(n>=3?['two']:[]);
     var sr=function(k,d,L){return'<div class="edr sm"><span>to '+(k+1)+'</span><button data-sl="'+d+'" data-d="-1">&minus;</button><input id="eS'+d+'" inputmode="decimal" value="'+(inFt()?L*FT:L).toFixed(2)+'" aria-label="Distance to point '+(k+1)+'"><button data-sl="'+d+'" data-d="1">+</button></div>'};
     h=head('Point '+(e.i+1),'the point moves, the sides follow')
-     +chipsHTML('eTab',['&#10021; Move point'].concat(ang!=null?['&#8736; Angle']:[]),tab==='move'?0:1,'');
+     +chipsHTML('eTab',['&#10021; Move point'].concat(ang!=null?['&#8736; Angle']:[]).concat(n>=3?['2 lengths']:[]),tabs.indexOf(tab),'');
     if(tab==='move')h+='<div class="edp"><div class="dpad"><span></span><button data-n="N" aria-label="north">&#9650;</button><span></span><button data-n="W" aria-label="west">&#9664;</button><span></span><button data-n="E" aria-label="east">&#9654;</button><span></span><button data-n="S" aria-label="south">&#9660;</button><span></span></div>'
       +'<div class="edc">'+sr(pv,'p',l1)+sr(nx,'n',l2)+'</div></div>'
       +chipsHTML('eSt',ls.map(function(x){return x.l}),li,'Step');
+    else if(tab==='two')h+=twoLenHTML(A,e.i,pv,nx);
     else h+='<div class="edr"><span>Angle</span><button data-a="-1">&minus;</button><input id="eA" inputmode="decimal" value="'+ang.toFixed(1)+'" aria-label="Corner angle"><button data-a="1">+</button></div>'
       +chipsHTML('eAS',ANGS.map(function(x){return x+'°'}).concat(['90°']),ai,'Step')
       +chipsHTML('eEnd',['this point','side '+(nx+1),'side '+(pv+1)],pm==='pt'?0:pm==='next'?1:2,'Moves');
@@ -1449,7 +1606,7 @@ function bindEdit(el){
   chips('#eSt',function(i){MS.estep=i;saveView();mapBottom()});
   chips('#eAS',function(i){if(e.kind==='point'&&i===ANGS.length){ptSetAngle(A,e.i,90,M.epn||'pt');return}MS.eang=i;saveView();mapBottom()});
   chips('#eEnd',function(i){if(e.kind==='side'){M.eend=['B','A','both'][i];mapBottom();scheduleDraw();return}M.epn=['pt','next','prev'][i];mapBottom()});
-  chips('#eTab',function(i){M.etab=i===1?'ang':'move';mapBottom()});
+  chips('#eTab',function(i){var tl=['move'].concat(e.kind==='point'&&A.length>=3?['ang','two']:[]);M.etab=tl[i]||'move';mapBottom()});
   if(e.kind==='side'){
     var j=(e.i+1)%A.length;
     el.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){var R=ringXY(A),L=Math.hypot(R.P[j].x-R.P[e.i].x,R.P[j].y-R.P[e.i].y);sideSetLen(A,e.i,L+(+b.dataset.l)*stepM(),mode())}});
@@ -1461,6 +1618,7 @@ function bindEdit(el){
     el.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){var d=stepM(),k=b.dataset.n;ptNudge(A,e.i,k==='E'?d:k==='W'?-d:0,k==='N'?d:k==='S'?-d:0)}});
     el.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var R=ringXY(A);ptSetAngle(A,e.i,interiorAt(R,e.i)+(+b.dataset.a)*angS(),M.epn||'pt')}});
     if(q('#eA'))q('#eA').onchange=function(){var v=parseFloat(this.value.replace(',','.'));if(v>0&&v<360)ptSetAngle(A,e.i,v,M.epn||'pt');else mapBottom()};
+    if(q('#e2a'))twoLenBind(q,A,e.i);
     var nA=A.length,pvI=(e.i+nA-1)%nA,sideLen=function(a,b){var R=ringXY(A);return Math.hypot(R.P[b].x-R.P[a].x,R.P[b].y-R.P[a].y)};
     el.querySelectorAll('[data-sl]').forEach(function(b){b.onclick=function(){var d=+b.dataset.d*stepM();if(b.dataset.sl==='p')sideSetLen(A,pvI,sideLen(pvI,e.i)+d,'B');else sideSetLen(A,e.i,sideLen(e.i,(e.i+1)%nA)+d,'A')}});
     if(q('#eSp'))q('#eSp').onchange=function(){var v=parseFloat(this.value.replace(',','.'));if(v>0)sideSetLen(A,pvI,inFt()?v/FT:v,'B');else mapBottom()};
@@ -1774,7 +1932,7 @@ function mapBottom(){
   }else if(M.ring>=0&&!M.view){
     h='<div class="mcard"><b>Excluded area '+(M.ring+1)+'</b><div class="tiny">Tap the corners of the house, pond or road you want to take out. It turns red and is subtracted from the plot.</div><div class="row" style="margin-top:8px"><button id="hUndo"'+(A.length?'':' disabled')+'>&#8630; Undo</button>'+(canRedo()?'<button id="hRedo">&#8631; Redo</button>':'')+'<button class="pri" id="hDone">Done</button></div></div>';
   }else if(M.view){
-    h='<div class="mtb"><button id="mBack">&larr; Back to plot</button><button id="mSplitV">&#9986; Split</button><button class="pri" id="mCopy">Edit a copy</button></div>';
+    h='<div class="mtb"><button id="mBack">&larr; Back to plot</button><button id="mSplitV">&#9986; Split</button><button class="pri" id="mCopy">&#9998; Edit</button></div>';
   }else{
     var rd=canRedo();
     h='<div class="mtb">'+(rd?'<div class="ur"><button id="mUndo" aria-label="Undo"'+(d.corners.length?'':' disabled')+'>&#8630;</button><button id="mRedo" aria-label="Redo">&#8631; Redo</button></div>':'<button id="mUndo"'+(d.corners.length?'':' disabled')+'>&#8630; Undo</button>')+'<button id="mGps">&#128205; GPS'+(MS.add==='centre'?'':' point')+'</button>'+(MS.add==='centre'?'<button class="pri" id="mAdd">&#65291; Add</button>':'')+''+(MS.add==='centre'?'':(MS.add==='draw'||d.corners.length<3)?'<button id="mDraw"'+(MS.add==='draw'?' class="pri"':'')+'>&#9998; Draw</button>':'<button id="mEdit"'+(MS.add==='edit'?' class="pri"':'')+'>&#10021; Edit</button>')+'<button id="mTools">&#128736; Tools</button><button id="mSave"'+(d.corners.length>=3?' class="pri"':'')+'>Save</button></div>';
@@ -1813,8 +1971,10 @@ function mapBottom(){
   if(q('#mvr'))q('#mvr').onclick=function(){rotateAll(1)};
   if(q('#mvR'))q('#mvR').onclick=function(){rotateAll(5)};
   if(q('#mCopy'))q('#mCopy').onclick=function(){
-    var v=M.view,go=function(){S.draft={name:v.name+' (copy)',place:v.place||'',notes:v.notes||'',mode:v.mode||'corners',corners:clone(v.corners),holes:clone(v.holes||[]),rec:v.rec?clone(v.rec):null,tape:null};saveDraft();M.view=null;M.lastPanel='';mapBottom();scheduleDraw();toast('Copy ready. Drag points or add new ones')};
-    if(S.draft.corners.length)choose('Replace your current points?','The unsaved points in the current plot will be replaced by a copy of '+esc(v.name)+'.',[{label:'Replace',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok)go()});else go();
+    var v=M.view,pl=null;S.plots.forEach(function(x){if(x.id===v.id)pl=x});
+    choose('Edit '+esc(v.name),'<b>Edit this plot</b>: your changes replace the saved plot when you tap Save.<br><b>Edit a copy</b>: the saved plot stays as it is and your changes are saved as a new plot.',(pl?[{label:'Edit this plot',val:'in',cls:'pri'}]:[]).concat([{label:'Edit a copy',val:'copy'},{label:'Cancel',val:false}])).then(function(c){
+      if(c==='in')editSaved(pl,true);else if(c==='copy')editSaved(pl||{id:v.id,name:v.name,place:v.place,notes:v.notes,mode:v.mode,corners:v.corners,holes:v.holes,rec:v.rec,tape:null},false);
+    });
   };
   if(sp)bindSplit(el);
   updateLive();
@@ -2852,7 +3012,7 @@ function mapSave(){
   var d=S.draft,an=anOf(d);
   if(!an){toast('Add at least 3 points first');return}
   var u=S.settings.unit;
-  sheet('<h3>Save plot</h3><div class="mut">'+fa(an.net,u)+' '+UNIT[u].l+(an.holeArea>0?' (excluding '+fa(an.holeArea,u)+')':'')+' · perimeter '+fmtLen(an.per)+' · '+methLabel(an.meth)+'</div>'+(an.cross?'<div class="warnbox">Boundary lines cross each other. Check the point order before you save.</div>':'')
+  sheet('<h3>'+(d.editId?'Save changes':'Save plot')+'</h3><div class="mut">'+fa(an.net,u)+' '+UNIT[u].l+(an.holeArea>0?' (excluding '+fa(an.holeArea,u)+')':'')+' · perimeter '+fmtLen(an.per)+' · '+methLabel(an.meth)+'</div>'+(an.cross?'<div class="warnbox">Boundary lines cross each other. Check the point order before you save.</div>':'')
     +'<label>Plot name</label><input id="sN" placeholder="e.g. Home plot" value="'+esc(d.name)+'" autocomplete="off"><label>Place</label><input id="sP" placeholder="e.g. Malappuram, survey no." value="'+esc(d.place)+'" autocomplete="off"><label>Notes (optional)</label><input id="sNo" value="'+esc(d.notes)+'" autocomplete="off"><div class="row"><button class="pri" id="sOk">Save plot</button><button id="sCan">Cancel</button></div>');
   $('#sCan').onclick=closeSheet;
   $('#sOk').onclick=function(){d.name=$('#sN').value;d.place=$('#sP').value;d.notes=$('#sNo').value;closeSheet();savePlot()};
@@ -2948,7 +3108,7 @@ function beginPlot(m){
   o.push({label:'Throw it away',val:'t',cls:'danger'});o.push({label:'Keep working on it',val:'k'});
   choose('Start a new plot?','The plot you are working on is not saved yet.',o).then(function(v){
     if(v==='k'||v===undefined)return;
-    if(v==='s'){S.plots.unshift(buildPlot(d));savePlots()}
+    if(v==='s'){commitDraft(d);savePlots()}
     S.draft=blankDraft(d.mode);saveDraft();M.mrdo=[];M.ring=-1;gcPhotos();start();
   });
 }
@@ -2985,7 +3145,7 @@ function renderMeasure(){
       :way==='gps'&&!n?'<div class="next">&#128073; Stand on the first corner and press <b>Capture corner 1</b>.</div>'
       :n?'<div class="next">&#128073; <b>Next:</b> add corner '+(n+1)+'. You need at least 3 corners to get the area.</div>'
       :'<div class="next">&#128073; Your sketch is kept. Open it to carry on.</div>';
-    var sum=(an&&!busy)?'<div class="card"><div class="sumc"><div><div class="sumn">'+fa(an.net,u0)+' <small>'+UNIT[u0].l+'</small></div><div class="mut small">'+n+' points &middot; error about ±'+(an.rel*100).toFixed(1)+'%</div></div><button class="pri" id="bSave">Save plot</button></div><div class="row" style="margin-top:10px"><input id="fName" aria-label="Plot name" placeholder="Plot name" value="'+esc(d.name)+'" autocomplete="off"><input id="fPlace" aria-label="Place" placeholder="Place / survey no." value="'+esc(d.place)+'" autocomplete="off"></div></div>':'';
+    var sum=(an&&!busy)?'<div class="card"><div class="sumc"><div><div class="sumn">'+fa(an.net,u0)+' <small>'+UNIT[u0].l+'</small></div><div class="mut small">'+n+' points &middot; error about ±'+(an.rel*100).toFixed(1)+'%</div></div><button class="pri" id="bSave">'+(d.editId?'Save changes':'Save plot')+'</button></div><div class="row" style="margin-top:10px"><input id="fName" aria-label="Plot name" placeholder="Plot name" value="'+esc(d.name)+'" autocomplete="off"><input id="fPlace" aria-label="Place" placeholder="Place / survey no." value="'+esc(d.place)+'" autocomplete="off"></div>'+(d.editId?'<div class="mut small" style="margin-top:8px">You are editing a saved plot. Save changes replaces it. New plot throws the changes away.</div>':'')+'</div>':'';
     var meth='';
     if(way==='gps'){
       meth='<div class="card"><div class="gh hsh">&#128205; <b>'+'Measure with GPS'+'</b></div><div class="seg" style="margin:0 0 10px"><button data-mode="corners" class="'+(d.mode==='corners'?'on':'')+'"'+(busy?' disabled':'')+'>Stand on each corner</button><button data-mode="walk" class="'+(d.mode==='walk'?'on':'')+'"'+(busy?' disabled':'')+'>Walk the boundary</button></div>';
@@ -2995,7 +3155,7 @@ function renderMeasure(){
           meth+='<div><b>Capturing corner '+idx+'</b>. Stand still at the corner.</div><div class="bar"><i id="capbar"></i></div><div class="mut small" id="captxt">Starting…</div><div class="row" style="margin-top:12px"><button class="pri" id="bUse">Use now</button><button id="bCancel">Cancel</button></div>';
         }else{
           meth+='<button class="pri big" id="bCap">Capture corner '+(n+1)+'</button><div class="mut small" style="margin-top:8px">Stand on the corner mark and hold the phone steady. Go round the plot in order.</div>'+(n?'':'<details class="tip"><summary>Tips for a good reading</summary><div class="mut small">Hold the phone in front of your chest, above the mark, and do not walk or sway. The phone averages GPS for '+S.settings.dur+' s and skips readings while it is moving.</div></details>');
-          if(n){meth+='<button id="bPlace" class="lnk">&#128205; GPS weak? Place corner '+(n+1)+' on the satellite map</button><div class="corners">'+d.corners.map(function(c,i){return'<button data-c="'+i+'">'+(i+1)+' · '+srcLabel(c)+'±'+fl(c.acc,1)+'</button>'}).join('')+'</div><div class="row" style="margin-top:12px"><button id="bUndo">&#8630; Undo last</button>'+(canMRedo()?'<button id="bRedo">&#8631; Redo</button>':'')+'<button id="bClear" class="danger">Start over</button></div>'}
+          if(n){meth+='<button id="bPlace" class="lnk">&#128205; GPS weak? Place corner '+(n+1)+' on the satellite map</button><div class="corners">'+d.corners.map(function(c,i){return'<button data-c="'+i+'">'+(i+1)+' · '+srcLabel(c)+'±'+fl(c.acc,1)+(c.runs>1?' ×'+c.runs:'')+'</button>'}).join('')+'</div><div class="row" style="margin-top:12px"><button id="bUndo">&#8630; Undo last</button>'+(canMRedo()?'<button id="bRedo">&#8631; Redo</button>':'')+'<button id="bClear" class="danger">Start over</button></div>'}
         }
       }else{
         if(S.walk){
@@ -3050,7 +3210,7 @@ function renderMeasure(){
   if(q('#bUndo'))q('#bUndo').onclick=function(){var c=d.corners.pop();M.mrdo=M.mrdo||[];M.mrdo.push({c:c,len:d.corners.length});saveDraft();renderMeasure();gcPhotos()};
   if(q('#bRedo'))q('#bRedo').onclick=function(){if(!canMRedo())return;d.corners.push(M.mrdo.pop().c);saveDraft();renderMeasure()};
   if(q('#bClear'))q('#bClear').onclick=function(){choose('Start over?','All corners of this plot will be removed.',[{label:'Remove all',val:true,cls:'danger'},{label:'Keep',val:false}]).then(function(ok){if(ok){M.mrdo=[];d.corners=[];d.holes=[];d.tape=null;d.fp=null;d.sk=null;saveDraft();renderMeasure();gcPhotos()}})};
-  document.querySelectorAll('.corners button').forEach(function(b){b.onclick=function(){var i=+b.dataset.c;choose('Corner '+(i+1),(placed(d.corners[i])?'Placed without GPS, about ±':'Accuracy ±')+fl(d.corners[i].acc,1)+(placed(d.corners[i])?'.':' from '+d.corners[i].n+' readings.'),[{label:'Retake',val:'r',cls:'pri'},{label:'Delete',val:'d',cls:'danger'},{label:'Cancel',val:'c'}]).then(function(v){if(v==='r')startCapture(i);else if(v==='d'){d.corners.splice(i,1);saveDraft();renderMeasure();gcPhotos()}})}});
+  document.querySelectorAll('.corners button').forEach(function(b){b.onclick=function(){var i=+b.dataset.c;choose('Corner '+(i+1),(placed(d.corners[i])?'Placed without GPS, about ±':'Accuracy ±')+fl(d.corners[i].acc,1)+(placed(d.corners[i])?'.':' from '+d.corners[i].n+' readings.'),[{label:'Retake',val:'r',cls:'pri'}].concat(placed(d.corners[i])?[]:[{label:'Measure again and average',val:'a'}]).concat([{label:'Delete',val:'d',cls:'danger'},{label:'Cancel',val:'c'}])).then(function(v){if(v==='r')startCapture(i);else if(v==='a')startCapture(i,true);else if(v==='d'){d.corners.splice(i,1);saveDraft();renderMeasure();gcPhotos()}})}});
   if(q('#bSketch'))q('#bSketch').onclick=skOpen;
   document.querySelectorAll('.hpl').forEach(function(b){b.onclick=function(){S.viewId=b.dataset.id;S.tab='plots';render()}});
   if(q('#hplAll'))q('#hplAll').onclick=function(){S.viewId=null;S.kind='';S.filter='';S.tab='plots';render()};
@@ -3082,12 +3242,33 @@ function buildPlot(o){
   var an=anOf(o,o.mode||'corners');
   return{id:uid(),name:(o.name||'').trim()||('Plot '+fdate(Date.now())),place:(o.place||'').trim(),notes:(o.notes||'').trim(),ts:Date.now(),mode:o.mode||'corners',corners:o.corners,holes:o.holes||[],rec:o.rec||null,tape:o.tape||null,area:an.net,per:an.per,sig:an.sig,src:an.meth};
 }
+// a draft becomes a saved plot. A draft opened with "Edit this plot" (d.editId) replaces that plot in place: same id and place in the list.
+function commitDraft(d){
+  var p=buildPlot(d),k=-1;
+  if(d.editId)for(var i=0;i<S.plots.length;i++)if(S.plots[i].id===d.editId){k=i;break}
+  if(k>=0){var o=S.plots[k];p.id=o.id;p.ts=o.ts;if(o.splitOf)p.splitOf=o.splitOf;S.plots[k]=p}else S.plots.unshift(p);
+  return p;
+}
 function savePlot(){
   var d=S.draft,an=anOf(d);if(!an)return;
-  var p=buildPlot(d);
-  S.plots.unshift(p);savePlots();
+  var p=commitDraft(d),was=!!d.editId;
+  savePlots();
   S.draft=blankDraft(d.mode);saveDraft();M.ring=-1;S.way='';
-  S.tab='plots';S.viewId=p.id;render();toast('Saved');setTimeout(backupAsk,600);
+  S.tab='plots';S.viewId=p.id;render();toast(was?'Changes saved':'Saved');setTimeout(backupAsk,600);
+}
+// open a saved plot for editing. inPlace: Save replaces it; otherwise a copy is edited and Save makes a new plot
+function editSaved(p,inPlace){
+  var d0=S.draft,warn=p.tape?'This plot comes from tape lengths or a sketch. You can edit its points and sides here, but the tape lengths are not kept.':'';
+  var go=function(){
+    leaveModes();M.view=null;
+    S.draft={name:inPlace?p.name:p.name+' (copy)',place:p.place||'',notes:p.notes||'',mode:p.mode||'corners',corners:clone(p.corners),holes:clone(p.holes||[]),rec:p.rec?clone(p.rec):null,tape:null};
+    if(inPlace)S.draft.editId=p.id;
+    M.estk=[];M.rdo=[];M.mrdo=[];M.mvstk=[];S.way='';saveDraft();M.refit=true;S.tab='map';S.viewId=null;render();toolEdit();
+    toast(inPlace?'Editing '+p.name+'. Tap Save to replace it':'Copy ready. Tap a side or a point to edit it');
+  };
+  var other=d0.corners.length&&d0.editId!==p.id;
+  if(other||warn)choose(other?'Replace your current points?':'Edit this plot?',(other?'The unsaved points in the current plot will be replaced by '+esc(p.name)+'. ':'')+esc(warn),[{label:other?'Replace':'Edit',val:true,cls:other?'danger':'pri'},{label:'Cancel',val:false}]).then(function(ok){if(ok)go()});
+  else go();
 }
 
 function renderPlots(){
@@ -3178,7 +3359,7 @@ function renderDetail(p){
   h+='<div class="card"><h2>Corners</h2><table>'+p.corners.map(function(c,i){return'<tr><td>'+(i+1)+'</td><td style="font-weight:400;font-size:13px">'+c.lat.toFixed(6)+', '+c.lon.toFixed(6)+' · '+srcLabel(c)+'±'+fl(c.acc,1)+(c.note?'<div style="font-weight:600;margin-top:2px">'+esc(c.note)+'</div>':'')+(c.ph&&c.ph.length?'<div class="thumbs" data-ph="'+i+'"></div>':'')+'</td></tr>'}).join('')+'</table></div>';
   if(an.H.length)h+='<div class="card"><h2>Excluded areas</h2><table>'+an.H.map(function(H,i){return'<tr><td>Area '+(i+1)+'</td><td>'+fa(shoelace(H),u)+' '+UNIT[u].l+'</td></tr>'}).join('')+'</table></div>';
   h+='<button class="pri" id="bMap" style="width:100%">&#128752;&#65039; View on satellite map</button>';
-  h+='<div class="tgrp">Work on it</div><div class="row"><button id="bSplit">&#9986; Split</button><button id="bRec">&#128203; Compare with record</button></div>';
+  h+='<div class="tgrp">Work on it</div><div class="row"><button class="pri" id="bEditPlot">&#9998; Edit</button><button id="bSplit">&#9986; Split</button><button id="bRec">&#128203; Compare with record</button></div>';
   h+='<div class="tgrp">Share</div><div class="row"><button id="bPdf">Plan PDF</button><button id="bPng">Plan picture</button><button id="bShare">Share summary</button></div>';
   h+='<div class="tgrp">For other apps</div><div class="row"><button id="bKml">KML (Google Earth)</button><button id="bGeo">GeoJSON</button></div>';
   h+='<div class="tgrp">Manage</div><div class="row"><button id="bRename">Rename</button><button id="bDel" class="danger">Delete</button></div>';
@@ -3186,6 +3367,7 @@ function renderDetail(p){
   document.querySelectorAll('.thumbs[data-ph]').forEach(function(el){thumbsInto(el,p.corners[+el.dataset.ph].ph,null)});
   $('#bBack').onclick=function(){S.viewId=null;renderPlots()};
   $('#bMap').onclick=function(){viewPlotOnMap(p)};
+  $('#bEditPlot').onclick=function(){editSaved(p,true)};
   $('#bSplit').onclick=function(){if(an.cross){toast('The boundary lines cross. Fix the plot first');return}viewPlotOnMap(p);openSplit()};
   $('#bRec').onclick=function(){recSheet(p,function(){renderDetail(p)})};
   $('#bShare').onclick=function(){share(p.name,summary(p,an))};
@@ -3193,7 +3375,7 @@ function renderDetail(p){
   $('#bKml').onclick=function(){share(p.name+' KML',kmlOf([p]),fileBase(p)+'.kml','application/vnd.google-earth.kml+xml')};
   $('#bPdf').onclick=function(){planBlob(p,an,'pdf').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.pdf')}).catch(function(){toast('Could not make the PDF')})};
   $('#bPng').onclick=function(){planBlob(p,an,'png').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.png')}).catch(function(){toast('Could not make the picture')})};
-  $('#bDel').onclick=function(){choose('Delete this plot?',esc(p.name)+(fbOn()&&AC.u?' will be removed from this phone and from your account.':' will be removed from this phone.'),[{label:'Delete',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok){S.plots=S.plots.filter(function(x){return x.id!==p.id});savePlots();S.viewId=null;renderPlots();gcPhotos()}})};
+  $('#bDel').onclick=function(){choose('Delete this plot?',esc(p.name)+(sbOn()&&AC.u?' will be removed from this phone and from your account.':' will be removed from this phone.'),[{label:'Delete',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok){S.plots=S.plots.filter(function(x){return x.id!==p.id});savePlots();S.viewId=null;renderPlots();gcPhotos()}})};
   $('#bRename').onclick=function(){
     sheet('<h3>Rename</h3><label>Name</label><input id="rN" value="'+esc(p.name)+'"><label>Place</label><input id="rP" value="'+esc(p.place)+'"><div class="row"><button class="pri" id="rOk">Save</button><button id="rNo">Cancel</button></div>');
     $('#rNo').onclick=closeSheet;$('#rOk').onclick=function(){p.name=$('#rN').value.trim()||p.name;p.place=$('#rP').value.trim();savePlots();closeSheet();renderPlots()};
@@ -3220,7 +3402,7 @@ function convSheet(){
 function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
-  var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. <b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased. Photos are not in the backup file. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up all plots</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
+  var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. '+(capP()?'<b>Do not uninstall the app or clear its storage.</b> That erases every saved plot.':'<b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased.')+' Photos are not in the backup file. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up all plots</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
   h+=acctCardHTML();
   h+='<div class="card"><h2>Units</h2><label>Main area unit</label><select id="sUnit">'+Object.keys(UNIT).map(function(k){return'<option value="'+k+'"'+(st.unit===k?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select>';
   h+='<label>Length unit (distances, sides, perimeter)</label><select id="sLU"><option value="m"'+(st.lunit!=='ft'?' selected':'')+'>metres (m)</option><option value="ft"'+(st.lunit==='ft'?' selected':'')+'>feet (ft)</option></select><button id="mConv" style="margin-top:10px;width:100%">&#128260; Unit converter (cent, sq ft, guntha &hellip;)</button></div>';
@@ -3231,7 +3413,8 @@ function renderMore(){
   h+='<details class="card help"><summary>Tips for best results</summary><ul class="tips small"><li>Stand in the open, away from trees, walls and vehicles.</li><li>Wait until the GPS chip at the top shows green or amber before you capture.</li><li>Take all corners in one session, within about 15 minutes. Common GPS errors then cancel out in the area.</li><li>Take corners in order around the plot (clockwise or anticlockwise).</li><li>Keep the phone steady and the screen on. The app asks the phone to stay awake.</li><li>Measure again on another day or time of day and compare. If the two areas differ, trust neither fully.</li></ul></details>';
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
-  h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
+  if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
+  h+='<div class="card"><h2>About Land Alavu</h2><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -3243,24 +3426,53 @@ function renderMore(){
   $('#bGeoAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}share('Land plots GeoJSON',geojson(S.plots),'land-plots.geojson','application/geo+json')};
   $('#bKmlAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}share('Land plots KML',kmlOf(S.plots),'land-plots.kml','application/vnd.google-earth.kml+xml')};
   $('#bImp').onclick=function(){
-    sheet('<h3>Import backup</h3><div class="mut small">Pick the backup .json file, or paste its text below.</div><input type="file" id="iFile" accept=".json,application/json" style="margin-top:10px"><textarea id="iTxt" placeholder="Paste backup text here" style="margin-top:10px"></textarea><div class="row"><button class="pri" id="iOk">Import</button><button id="iNo">Cancel</button></div>');
+    var fname='';
+    sheet('<h3>Import</h3><div class="mut small">Pick a Land Alavu backup (.json), or a <b>KML</b> or <b>GeoJSON</b> file with plot outlines (from Google Earth or another app). Or paste the text below.</div><input type="file" id="iFile" accept=".json,.geojson,.kml,application/json,application/geo+json,application/vnd.google-earth.kml+xml,text/xml" style="margin-top:10px"><textarea id="iTxt" placeholder="Paste backup, KML or GeoJSON text here" style="margin-top:10px"></textarea><div class="mut small" style="margin-top:6px">KMZ file? Open it in Google Earth and save it as KML first.</div><div class="row"><button class="pri" id="iOk">Import</button><button id="iNo">Cancel</button></div>');
     $('#iNo').onclick=closeSheet;
-    $('#iFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$('#iTxt').value=r.result};r.readAsText(f)};
+    $('#iFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;fname=f.name;var r=new FileReader();r.onload=function(){$('#iTxt').value=r.result};r.readAsText(f)};
     $('#iOk').onclick=function(){
-      try{var j=JSON.parse($('#iTxt').value),arr=Array.isArray(j)?j:j.plots;if(!Array.isArray(arr))throw 0;
+      var txt=$('#iTxt').value,j=null;try{j=JSON.parse(txt)}catch(e){}
+      var arr=j&&(Array.isArray(j.plots)?j.plots:(Array.isArray(j)&&j.length&&j[0]&&Array.isArray(j[0].corners)?j:null));
+      if(arr){
         var have={};S.plots.forEach(function(p){have[p.id]=1});var add=0;
         arr.forEach(function(p){if(p&&p.id&&Array.isArray(p.corners)&&p.corners.length>=3&&!have[p.id]){allRings(p).forEach(function(r){r.forEach(function(c){delete c.ph})});S.plots.push(p);add++}});
-        S.plots.sort(function(a,b){return b.ts-a.ts});savePlots();closeSheet();toast('Imported '+add+' plot'+(add===1?'':'s'));renderMore();
-      }catch(e){toast('That is not a valid backup')}
+        S.plots.sort(function(a,b){return b.ts-a.ts});savePlots();closeSheet();toast('Imported '+add+' plot'+(add===1?'':'s'));renderMore();return;
+      }
+      var g=plotsFromText(txt);
+      if(!g.plots.length){toast(g.skipped?'No closed outlines found in that file ('+g.skipped+' lines or points skipped)':'That is not a valid backup, KML or GeoJSON');return}
+      importOutlines(g,fname);
     };
   };
 }
+// plots from a KML / GeoJSON file: placed like map points (about 3 m each), the first plot of the file ends up on top of the list
+function importOutlines(g,fname){
+  var N=g.plots.length,base=Date.now(),mk=function(r){return r.map(function(c){return{lat:c.lat,lon:c.lon,acc:3,n:1,total:1,alt:null,altAcc:null,src:'map'}})};
+  g.plots.forEach(function(m,i){
+    var p=buildPlot({name:m.name||'Imported plot '+(i+1),notes:'Imported from '+(fname||'a pasted file')+'. Corner accuracy is not known, about 3 m is assumed.',mode:'corners',corners:mk(m.corners),holes:m.holes.map(function(h){return{corners:mk(h)}})});
+    p.ts=base+(N-1-i);S.plots.push(p);
+  });
+  S.plots.sort(function(a,b){return b.ts-a.ts});savePlots();closeSheet();
+  toast('Imported '+N+' plot'+(N===1?'':'s')+(g.skipped?' ('+g.skipped+' skipped: not closed outlines)':''));
+  S.tab='plots';S.viewId=N===1?S.plots.filter(function(p){return p.ts===base})[0].id:null;render();
+}
 
 render();
-if(fbOn()&&AC.u)setTimeout(syncNow,800);
+if(sbOn()&&AC.u)setTimeout(syncNow,800);
 window.addEventListener('online',function(){syncSoon()});
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&fbOn()&&AC.u&&Date.now()-SY.last>12e4)syncSoon()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&sbOn()&&AC.u&&Date.now()-SY.last>12e4)syncSoon()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+// Android back button (only inside the Capacitor app): close what is open, step back, and leave the app from Home
+function androidBack(){
+  var P=capP();
+  if($('#ov').classList.contains('on')){closeSheet();return}
+  if(SK.open){skShut();return}
+  if(S.tab==='plots'&&S.viewId){S.viewId=null;renderPlots();return}
+  if(S.tab==='map'&&M.mv&&$('#mvDone')){$('#mvDone').click();return}
+  if(S.tab==='map'&&M.edit&&$('#eDone')){$('#eDone').click();return}
+  if(S.tab!=='measure'){S.tab='measure';render();return}
+  if(P&&P.App&&P.App.exitApp)P.App.exitApp();
+}
+try{var CP=capP();if(CP&&CP.App&&CP.App.addListener)CP.App.addListener('backButton',androidBack)}catch(e){}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 // auto-start GPS if the user has used the app before (permission already granted)
 try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(r){if(r.state==='granted')startGPS()}).catch(function(){})}}catch(e){}
