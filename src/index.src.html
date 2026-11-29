@@ -716,6 +716,52 @@ function plotsFromText(text){
   });
   return res;
 }
+// best fit of GPS / map points together with tape lengths (least squares, robust against one wrong number).
+// g: [{x,y,s}] the rough position of each corner (metres) and how far off it may be; L: [{a,b,d,s}] a tape length d (metres) between corners a and b, off by s.
+// x0: optional start shape. Returns {P, area, sigA, chi, dof, obs:[{kind:'gps'|'len',i,a,b,want,got,z}], sig:[per corner, metres]}
+function netAdjust(g,L,x0){
+  var n=g.length,m=2*n,i,k,X=new Array(m),O=[];
+  for(i=0;i<n;i++){X[2*i]=(x0&&x0[i]?x0[i].x:g[i].x);X[2*i+1]=(x0&&x0[i]?x0[i].y:g[i].y);
+    O.push({t:'g',i:i,c:0,v:g[i].x,s:Math.max(g[i].s,0.05),w:1});O.push({t:'g',i:i,c:1,v:g[i].y,s:Math.max(g[i].s,0.05),w:1})}
+  L.forEach(function(l){if(l.d>0)O.push({t:'l',a:l.a,b:l.b,v:l.d,s:Math.max(l.s,0.005),w:1})});
+  var solve=function(N,B){ // Gauss-Jordan with partial pivoting; B is a matrix with m rows (n columns of right-hand sides)
+    var A=N.map(function(r,i){return r.concat(B[i])}),w=A[0].length,c,r,j,piv,t,f;
+    for(c=0;c<m;c++){piv=c;for(r=c+1;r<m;r++)if(Math.abs(A[r][c])>Math.abs(A[piv][c]))piv=r;
+      if(Math.abs(A[piv][c])<1e-12)A[piv][c]=1e-12;t=A[c];A[c]=A[piv];A[piv]=t;
+      f=A[c][c];for(j=c;j<w;j++)A[c][j]/=f;
+      for(r=0;r<m;r++)if(r!==c&&A[r][c]!==0){f=A[r][c];for(j=c;j<w;j++)A[r][j]-=f*A[c][j]}}
+    return A.map(function(r){return r.slice(m)});
+  };
+  var resid=function(o){ // (model - observed) / s and its partial derivatives
+    if(o.t==='g'){var q=X[2*o.i+o.c];return{r:(q-o.v)/o.s,j:[[2*o.i+o.c,1/o.s]]}}
+    var dx=X[2*o.b]-X[2*o.a],dy=X[2*o.b+1]-X[2*o.a+1],d=Math.hypot(dx,dy)||1e-9;
+    return{r:(d-o.v)/o.s,j:[[2*o.b,dx/d/o.s],[2*o.b+1,dy/d/o.s],[2*o.a,-dx/d/o.s],[2*o.a+1,-dy/d/o.s]]};
+  };
+  var normal=function(){var N=[],B=[],r,c;for(r=0;r<m;r++){N.push(new Array(m).fill(0));B.push([0])}
+    O.forEach(function(o){var e=resid(o);e.j.forEach(function(p){B[p[0]][0]+=o.w*p[1]*e.r;e.j.forEach(function(q){N[p[0]][q[0]]+=o.w*p[1]*q[1]})})});
+    for(r=0;r<m;r++)N[r][r]+=1e-9;return{N:N,B:B}};
+  for(var pass=0;pass<4;pass++){
+    for(var it=0;it<25;it++){
+      var nb=normal(),d=solve(nb.N,nb.B),big=0;
+      for(k=0;k<m;k++){X[k]-=d[k][0];big=Math.max(big,Math.abs(d[k][0]))}
+      if(big<1e-7)break;
+    }
+    O.forEach(function(o){var z=Math.abs(resid(o).r);o.w=z<=2.5?1:2.5/z}); // wrong numbers count less
+  }
+  var P=[];for(i=0;i<n;i++)P.push({x:X[2*i],y:X[2*i+1]});
+  var sg=polyArea(P),ar=Math.abs(sg),sgn=sg<0?-1:1,nb2=normal(),I=[];
+  for(i=0;i<m;i++){var row=new Array(m).fill(0);row[i]=1;I.push(row)}
+  var cov=solve(nb2.N,I),gr=new Array(m).fill(0);
+  for(i=0;i<n;i++){var pr=P[(i+n-1)%n],nx=P[(i+1)%n];gr[2*i]=sgn*(nx.y-pr.y)/2;gr[2*i+1]=sgn*(pr.x-nx.x)/2}
+  var va=0,j2;for(i=0;i<m;i++)for(j2=0;j2<m;j2++)va+=gr[i]*cov[i][j2]*gr[j2];
+  var sig=[];for(i=0;i<n;i++)sig.push(Math.sqrt(Math.max(0,(cov[2*i][2*i]+cov[2*i+1][2*i+1])/2)));
+  var chi=0,obs=[];
+  O.forEach(function(o){var e=resid(o);chi+=e.r*e.r;
+    if(o.t==='g'){if(o.c===1)return;var dx=X[2*o.i]-g[o.i].x,dy=X[2*o.i+1]-g[o.i].y;obs.push({kind:'gps',i:o.i,want:0,got:Math.hypot(dx,dy),z:Math.hypot(dx,dy)/o.s})}
+    else obs.push({kind:'len',a:o.a,b:o.b,want:o.v,got:o.v+e.r*o.s,z:e.r})});
+  var dof=Math.max(1,O.length-m);
+  return{P:P,area:ar,sigA:Math.sqrt(Math.max(0,va)),chi:Math.sqrt(chi/dof),dof:dof,obs:obs,sig:sig};
+}
 // </MATH>
 
 (function(){
@@ -1769,7 +1815,7 @@ function gcPhotos(){
 }
 function selectVertex(i){
   var A=act(),c=A[i];if(!c)return;
-  var d=(c.ed?'Position set by editing. ':'')+(c.src==='tape'?'From tape lengths.':c.src==='cut'?(c.fit?'Point set so the area matches the wanted area.':'Corner made by a split cut.'):placed(c)?'Placed on the satellite map, about ±'+fl(c.acc,1)+'.':'GPS point, ±'+fl(c.acc,1)+' from '+c.n+' readings.');
+  var d=(c.ed?'Position set by editing. ':'')+(c.bf?'Best fit of the GPS points and your tape lengths.':c.src==='tape'?'From tape lengths.':c.src==='cut'?(c.fit?'Point set so the area matches the wanted area.':'Corner made by a split cut.'):placed(c)?'Placed on the satellite map, about ±'+fl(c.acc,1)+'.':'GPS point, ±'+fl(c.acc,1)+' from '+c.n+' readings.');
   sheet('<h3>'+(M.ring>=0?'Excluded area · ':'')+'Point '+(i+1)+'</h3><div class="mut small">'+d+' Drag the point to move it.</div><label>Note (boundary stone, well, tree …)</label><input id="vN" value="'+esc(c.note||'')+'" maxlength="160" autocomplete="off"><div class="thumbs" id="vTh"></div><div class="row"><button id="vPh">&#128247; Add photo</button></div><input type="file" id="vF" accept="image/*" style="display:none"><div class="row"><button class="pri" id="vOk">Done</button><button class="danger" id="vDel">Delete point</button></div>');
   var th=function(){thumbsInto($('#vTh'),c.ph,function(id){c.ph=c.ph.filter(function(x){return x!==id});if(!c.ph.length)delete c.ph;saveDraft();th();scheduleDraw();gcPhotos()})};th();
   $('#vN').oninput=function(){var v=this.value.trim();if(v)c.note=v;else delete c.note;saveDraft();scheduleDraw()};
@@ -2805,13 +2851,24 @@ function fpApply(){
   saveDraft();closeSheet();M.ring=-1;M.split=null;M.view=null;M.refit=true;S.tab='map';render();gcPhotos();
   toast('Plot redrawn from your tape lengths, on the same spot');
 }
+// the GPS / map points a field plan works from: after "best fit" the corners are the result, so the points you had before are kept in T.prev
+function fpGps(d,T){var C=d.corners;return C.every(function(c){return c.bf})&&T&&T.prev&&T.prev.length===C.length?T.prev:C}
+function fpFitApply(ft,Cg){
+  var d=S.draft,T=d.fp,C=d.corners,c0=Cg[0];
+  if(!C.every(function(c){return c.bf}))T.prev=clone(C);
+  var ac=Math.max(0.1,estAcc(ft.P,ft.sigA));
+  d.corners=ft.P.map(function(p,i){var g=fromXY(p.x,p.y,c0.lat,c0.lon),o={lat:g.lat,lon:g.lon,acc:ac,n:1,total:1,alt:null,altAcc:null,src:'tape',bf:true};if(C[i]&&C[i].note)o.note=C[i].note;if(C[i]&&C[i].ph)o.ph=C[i].ph;return o});
+  d.mode='corners';d.tape=null;
+  saveDraft();closeSheet();M.ring=-1;M.split=null;M.view=null;M.refit=true;S.tab='map';render();gcPhotos();
+  toast('Best fit put on the map. Open the field plan to go back to the GPS points');
+}
 function fpSheet(){
   var d=S.draft,C=d.corners,n=C.length;
   if(M.view){toast('Tap Edit a copy first, then open the field plan');return}
   if(d.mode!=='corners'){toast('The field plan is for corner points');return}
   if(n<3){toast('Mark at least 3 corners first (GPS or on the satellite map)');return}
   if(n>12){toast('A field plan works for up to 12 corners. Simplify the outline first');return}
-  var T=fpGet(d),R=toXY(C,C[0].lat,C[0].lon),u=S.settings.unit,drawn=C.every(function(c){return c.src==='tape'}),an=anOf(d),hint='';
+  var T=fpGet(d),Cg=fpGps(d,T),R=toXY(Cg,Cg[0].lat,Cg[0].lon),u=S.settings.unit,drawn=C.every(function(c){return c.src==='tape'})&&!C.every(function(c){return c.bf}),an=Cg===C?anOf(d):analyze(Cg,'corners',[]),hint='';
   if(!drawn&&an)T.draftA=an.net;
   var cp=n>=4?fpCheckPair(R,T.hub%n):null;
   if(!cp)T.ck=null;else if(!T.ck||T.ckHub!==T.hub){if(!T.ck||T.ck.a!==cp.a||T.ck.b!==cp.b)T.chk='';T.ck={a:cp.a,b:cp.b}}
@@ -2841,7 +2898,7 @@ function fpSheet(){
         +'<div class="mut small">Measure one more cross. The app compares it with what your other lengths predict.</div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div><label style="margin:0 0 3px">'+(T.ck.a+1)+' &rarr; '+(T.ck.b+1)+' <span class="mut small">about '+fpFmt(T,fpLen(R[T.ck.a],R[T.ck.b]))+'</span></label><input id="fChk" inputmode="decimal" value="'+esc(T.chk||'')+'" autocomplete="off"></div></div><div class="small" id="fCk" style="min-height:16px"></div>';
     }
-    hh+='<div id="fRes"></div>'
+    hh+='<div id="fRes"></div><div id="fFit"></div>'
       +'<div class="row" style="margin-top:10px"><button class="pri" id="fPut">Put on the map, same place</button></div>'
       +'<div class="row"><button id="fShare">Share this list</button><button id="fX">Close</button></div>'
       +'<div class="row">'+(T.prev?'<button id="fUndo">Back to the GPS points</button>':'')+'<button id="fClr" class="danger">Clear typed lengths</button></div>';
@@ -2853,7 +2910,34 @@ function fpSheet(){
       el.textContent=bad?'Draft says about '+fpFmt(T,exp)+'. Measure again if unsure.':(df<0?'−':'+')+fpFmt(T,Math.abs(df))+' from the draft';
     };
     var tol=function(a,b){return Math.max(3,2*Math.hypot(C[a].acc||3,C[b].acc||3)+1)};
+    var fitRes=null;
+    var showFit=function(){
+      var el=$('#fFit');if(!el)return;fitRes=null;
+      var L=[],h=T.hub%n,add=function(a,b,t){var v=num0(t);if(v>0){var dd=v*f();L.push({a:a,b:b,d:dd,s:0.05+0.003*dd})}};
+      for(var i=0;i<n;i++)add(i,(i+1)%n,T.sides[i]);
+      tapeCross(n,h).forEach(function(c){add(c[0],c[1],T.dm[tkey(c)])});
+      if(T.ck)add(T.ck.a,T.ck.b,T.chk);
+      if(!L.length||drawn){el.innerHTML='';return}
+      var g=R.map(function(p,i){return{x:p.x,y:p.y,s:Math.max(Cg[i].acc||3,0.5)}}),x0=null,rr=tapeCalc(T);
+      if(rr.ok&&!(rr.warn&&/cross|wraps/.test(rr.warn)))x0=fpAlign(rr.P,R).P;
+      var ft=netAdjust(g,L,x0);fitRes=ft;
+      var need=n+tapeCross(n,h).length,o='<div class="card" style="margin-top:10px;padding:10px"><b>Best fit: GPS and tape together</b>'
+        +'<div class="big-num" style="font-size:26px">'+fa(ft.area,u)+' <small>'+UNIT[u].l+'</small></div>'
+        +'<div class="mut small">typical error &plusmn;'+fa(ft.sigA,u)+' '+UNIT[u].l+' &middot; GPS / map points alone: '+fa(an?an.net:0,u)+' '+UNIT[u].l+'</div>'
+        +'<div class="mut small" style="margin-top:4px">'+(L.length>=need?'All the lengths are used.':'Using '+L.length+' of '+need+' lengths. What you did not measure comes from the GPS / map points, so more lengths means a better result.')+'</div>';
+      var bad=ft.obs.filter(function(q){return q.kind==='len'&&Math.abs(q.z)>3}).sort(function(a,b){return Math.abs(b.z)-Math.abs(a.z)}).slice(0,2);
+      if(bad.length)o+='<div class="warnbox" style="margin-top:6px">These lengths do not agree with the others: '+bad.map(function(q){return(q.a+1)+' &rarr; '+(q.b+1)+' (typed '+fpFmt(T,q.want)+', the rest says '+fpFmt(T,q.got)+')'}).join('; ')+'. Measure them again.</div>';
+      var far=ft.obs.filter(function(q){return q.kind==='gps'&&q.z>3}).sort(function(a,b){return b.z-a.z}).slice(0,2);
+      if(far.length&&!bad.length)o+='<div class="mut small" style="margin-top:6px">'+far.map(function(q){return'Corner '+(q.i+1)+': the GPS / map point is '+num(q.got,1)+' m from where your lengths put it'}).join('; ')+'. The lengths are trusted more.</div>';
+      o+='<div class="row" style="margin-top:8px"><button class="pri" id="fFitPut"'+(bad.length?' disabled':'')+'>Put best fit on the map</button></div></div>';
+      el.innerHTML=o;
+      $('#fFitPut').onclick=function(){
+        if(C.every(function(c){return c.bf}))fpFitApply(fitRes,Cg);
+        else choose('Replace the GPS points with the best fit?','The corners move to the best fit of your GPS / map points and tape lengths, on the same spot. You can go back to the GPS points afterwards.',[{label:'Replace',val:true,cls:'pri'},{label:'Cancel',val:false}]).then(function(ok){if(ok)fpFitApply(fitRes,Cg)});
+      };
+    };
     var upd=function(){
+      showFit();
       for(var i=0;i<n;i++)flag('fs-'+i,T.sides[i],fpLen(R[i],R[(i+1)%n]),tol(i,(i+1)%n));
       tapeCross(n,T.hub%n).forEach(function(c){var k=tkey(c);flag('fd-'+k,T.dm[k],fpLen(R[c[0]],R[c[1]]),tol(c[0],c[1]))});
       var r=tapeCalc(T),el=$('#fRes'),ck=$('#fCk');if(ck)ck.textContent='';

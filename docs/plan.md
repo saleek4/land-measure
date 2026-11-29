@@ -83,3 +83,12 @@ Goal: a "Measure distance with the camera" button like Apple's Measure app, feed
 - Android: ARCore hit-test (distance from camera to a point) with the Depth API where the phone supports it (depth is best 0.5 to 5 m).
 - Plan: one small Capacitor plugin per platform (Swift + ARKit, Kotlin + ARCore) that returns the distance between two tapped points; the web code only gets a number. iPhone native app needs a Mac and the Apple Developer programme (about 99 USD / year), so it comes after the Android release.
 - Short range only (a few metres, drifts over longer walks): use it for offsets and corner fixes, not for whole boundaries. Keep the honest accuracy wording.
+
+## Accuracy roadmap (decided 2026-11-29)
+Done in v32: best fit of GPS / map points and tape lengths together (`netAdjust`), with outlier flags.
+Next, in this order:
+1. **Match to a known point** (web): the user stands on a spot they can also see on the satellite picture (gate, wall corner) and says "this is here"; the app measures the offset between the GPS reading and the picture and offers to shift map-placed points (Esri imagery can be a few metres off).
+2. **Weight bad GPS readings down automatically** (web): corners with a poor reading or a big disagreement between two runs count less in the best fit.
+3. **Camera mark / AR distance** (native apps): see the AR section above; the camera gives distance and direction from where you stand, GPS gives where you stand.
+4. **External RTK GNSS receiver over Bluetooth** (native Android first): the only way to centimetre level. iPhone Safari has no Bluetooth access, so web iPhone cannot do it. Needs a correction source (a base station or an NTRIP service): check what is available in Kerala before promising anything. Reads NMEA from the receiver and uses its fix and accuracy in place of the phone's GPS.
+5. **Bluetooth laser distance meter** (native Android first): length goes straight into Sketch / Field plan boxes.
