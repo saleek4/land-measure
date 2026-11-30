@@ -63,6 +63,17 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await p2.evaluate(() => { for (let i = 0; i < 40; i++) window.__sl.forEach(f => f({ name: 'pressure', value: 999.0 })); }); await p2.waitForTimeout(100);
   const bt = await p2.innerText('#brM'); const bv = parseFloat((bt.match(/(-?\d+\.\d+) m/) || [])[1]);
   ok(Math.abs(bv - 8.4) < 0.6, 'barometer shows about 8.4 m after a 1 hPa drop: ' + bt);
+  // known height: type 100 m now, then pressure falls 1 hPa -> about 108 m
+  await p2.evaluate(() => { for (let i = 0; i < 40; i++) window.__sl.forEach(f => f({ name: 'pressure', value: 1000.0 })); }); await p2.waitForTimeout(100);
+  await p2.fill('#brK', '100'); await p2.click('#brKo');
+  await p2.evaluate(() => { for (let i = 0; i < 40; i++) window.__sl.forEach(f => f({ name: 'pressure', value: 999.0 })); }); await p2.waitForTimeout(100);
+  const kt = await p2.innerText('#brM'); const kv = parseFloat((kt.match(/Height now: (-?\d+\.\d+) m/) || [])[1]);
+  ok(Math.abs(kv - 108.4) < 0.8, 'known height 100 m + 1 hPa drop shows about 108 m: ' + kt);
+  // GPS average: fake geolocation, fast clock
+  await p2.evaluate(() => { let t = Date.now(); Date.now = () => (t += 4000); let cb; navigator.geolocation.watchPosition = (f) => { cb = f; let n = 0; const iv = setInterval(() => { f({ coords: { altitude: 50 + (n % 2), altitudeAccuracy: 5, accuracy: 5 } }); n++; if (n > 12) clearInterval(iv); }, 20); return 7; }; navigator.geolocation.clearWatch = () => {}; });
+  await p2.click('#brG'); await p2.waitForTimeout(800);
+  const gt = await p2.innerText('#brM'); const gv = parseFloat((gt.match(/Height now: (-?\d+\.\d+) m/) || [])[1]);
+  ok(Math.abs(gv - 50.5) < 1, 'GPS average gives about 50.5 m start: ' + gt);
   await p2.click('#tlX'); await p2.waitForTimeout(100);
   ok((await p2.evaluate(() => window.__stopped || [])).includes('pressure') && (await p2.evaluate(() => window.__removed || 0)) >= 1, 'closing the barometer stops the sensor');
   await p2.click('button[data-mt=light]'); await p2.waitForTimeout(300);
