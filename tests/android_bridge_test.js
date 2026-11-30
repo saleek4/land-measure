@@ -41,17 +41,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const t = await page.innerText('#app');
   ok(/Do not uninstall the app/.test(t) && !/Do not delete the icon/.test(t), 'Settings uses Android wording for the backup warning');
   ok(!/Install on iPhone/i.test(t), 'the "Install on iPhone" help is hidden in the Android app');
-  ok(/about land alavu/i.test(t) && /not a legal survey/i.test(t) && /privacy policy/i.test(t), 'Settings has the About card with the survey disclaimer and privacy link');
+  ok(/about measure all/i.test(t) && /not a legal survey/i.test(t) && /privacy policy/i.test(t), 'Settings has the About card with the survey disclaimer and privacy link');
   ok(await page.$eval('#app a[href*="privacy.html"]', a => /^https:\/\/saleek4\.github\.io\/land-measure\/privacy\.html$/.test(a.href)), 'the privacy link is a full web address (works inside the app)');
   await page.screenshot({ path: TH.shot('and1_settings.png'), fullPage: true });
   // backup file goes through Filesystem + Share
   let dl = 0; page.on('download', () => dl++);
   await page.click('#bExp'); await page.waitForTimeout(700);
   const r = await page.evaluate(() => ({ wf: window.__wf, sh: window.__sh }));
-  ok(r.wf && /^land-alavu-backup-.*\.json$/.test(r.wf.path) && r.wf.directory === 'CACHE', 'backup is written to the app cache: ' + (r.wf && r.wf.path));
+  ok(r.wf && /^measure-all-backup-.*\.json$/.test(r.wf.path) && r.wf.directory === 'CACHE', 'backup is written to the app cache: ' + (r.wf && r.wf.path));
   const js = r.wf ? JSON.parse(Buffer.from(r.wf.data, 'base64').toString('utf8')) : {};
   ok(js.app === 'land-measure' && Array.isArray(js.plots), 'the file content is the normal backup JSON');
-  ok(r.sh && /^file:\/\/\/cache\/land-alavu-backup/.test(r.sh.url), 'the share sheet is opened with that file');
+  ok(r.sh && /^file:\/\/\/cache\/measure-all-backup/.test(r.sh.url), 'the share sheet is opened with that file');
   ok(dl === 0, 'no browser download is started');
   ok(/Backup saved/.test(await page.innerText('#toast')), 'the app says the backup was saved after the share sheet opened');
   await page.click('#bKmlAll'); await page.waitForTimeout(500);
@@ -63,7 +63,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(dl2 === 0 && !!(await B.page.evaluate(() => window.__sh)), 'cancelling the share sheet does not start a download');
   // normal browser / iPhone web app: nothing changes
   const C = await mk(false, false); await tab(C.page, 'more'); const tc = await C.page.innerText('#app');
-  ok(/Do not delete the icon/.test(tc) && /Install on iPhone/i.test(tc) && /about land alavu/i.test(tc), 'without the Android app the Settings tab keeps the iPhone wording');
+  ok(/Do not delete the icon/.test(tc) && /Install on iPhone/i.test(tc) && /about measure all/i.test(tc), 'without the Android app the Settings tab keeps the iPhone wording');
   ok(A.errs.length + B.errs.length + C.errs.length === 0, 'no JS errors ' + A.errs.concat(B.errs, C.errs).join('|'));
   await b.close(); srv.close();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

@@ -47,7 +47,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await page.fill('#skIn', '7'); await page.click('#skAr'); await page.waitForTimeout(300);
   ok(await page.inputValue('#skIn') === '7', 'cancelled AR keeps the typed value');
   ok(N.errs.length === 0, 'no page errors (native)');
-  const W = await mk(false); ok(!(await W.page.isVisible('#bArHome')), 'no Home AR button in the browser'); await draw(W.page);
+  const W = await mk(false); await W.page.click('#bArHome'); await W.page.waitForTimeout(200); ok(/not available/.test(await W.page.innerText('#sheet')) && /Camera distance/.test(await W.page.innerText('#sheet')), 'browser: AR tile says this phone cannot do it'); await W.page.click('#tnOk'); await draw(W.page);
   ok(!(await W.page.isVisible('#skAr')), 'no AR button in the browser / iPhone app');
   ok(W.errs.length === 0, 'no page errors (web)');
   await b.close(); srv.close();

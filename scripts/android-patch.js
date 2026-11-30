@@ -76,3 +76,10 @@ if (g2.indexOf('com.google.ar:core') < 0) {
   fs.writeFileSync(bg, g2);
 }
 console.log('android-patch: AR measure added (ARCore ' + ARV + ')');
+
+// Android Auto Backup: lets Google back up the app data (saved plots) to the user's own Google account, if the user has phone backup on.
+let m3 = fs.readFileSync(mf, 'utf8');
+if (/<application[^>]*android:allowBackup="false"/.test(m3)) m3 = m3.replace(/(<application[^>]*)android:allowBackup="false"/, '$1android:allowBackup="true"');
+else if (!/<application[^>]*android:allowBackup=/.test(m3)) m3 = m3.replace('<application', '<application android:allowBackup="true"');
+fs.writeFileSync(mf, m3);
+console.log('android-patch: allowBackup on');

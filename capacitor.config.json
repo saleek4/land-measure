@@ -1,6 +1,6 @@
 {
   "appId": "com.saleek.alavu",
-  "appName": "Land Alavu",
+  "appName": "Measure All",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }

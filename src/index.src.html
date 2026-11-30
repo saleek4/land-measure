@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Land Alavu">
+<meta name="apple-mobile-web-app-title" content="Measure All">
 <meta name="theme-color" content="#1f7a4d">
 <link rel="apple-touch-icon" href="data:image/png;base64,__ICON__">
-<title>Land Alavu</title>
+<title>Measure All</title>
 <style>
 :root{--bg:#f4f6f3;--card:#fff;--ink:#16211a;--mut:#5d6b61;--line:#dfe5df;--acc:#1f7a4d;--accInk:#fff;--warn:#b7791f;--bad:#c0392b;--good:#1f7a4d;--soft:#e8f2ec;--fill:rgba(31,122,77,.16)}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1511;--card:#18211b;--ink:#e8efe9;--mut:#9fb0a4;--line:#2a372e;--acc:#3fb37a;--accInk:#06150d;--warn:#e0a84a;--bad:#ef6b5b;--good:#3fb37a;--soft:#1e2c23;--fill:rgba(63,179,122,.2)}}
@@ -170,7 +170,7 @@ body.maptab #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
-<header><div class="ttl">Land Alavu</div><button id="gpsChip" class="chip off">GPS off</button></header>
+<header><div class="ttl">Measure All</div><button id="gpsChip" class="chip off">GPS off</button></header>
 <main id="app"></main>
 <nav>
   <button data-tab="measure"><b>&#127968;</b>Home</button>
@@ -790,6 +790,17 @@ function netAdjust(g,L,x0){
   var dof=Math.max(1,O.length-m);
   return{P:P,area:ar,sigA:Math.sqrt(Math.max(0,va)),chi:Math.sqrt(chi/dof),dof:dof,obs:obs,sig:sig};
 }
+function compassHeading(a,b,g){var r=Math.PI/180,al=a*r,be=b*r,ga=g*r,e,n;
+  if(Math.abs(b)<50&&Math.abs(g)<60){e=-Math.sin(al)*Math.cos(be);n=Math.cos(al)*Math.cos(be)}   // phone fairly flat: where the top points
+  else{e=-(Math.cos(al)*Math.sin(ga)+Math.sin(al)*Math.cos(ga)*Math.sin(be));n=-Math.sin(al)*Math.sin(ga)+Math.cos(al)*Math.cos(ga)*Math.sin(be)}   // phone upright: where the back camera points
+  var h=Math.atan2(e,n)/r;return(h+360)%360}
+function compassName(h){return['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((h%360)+360)%360/22.5)%16]}
+function tiltFlat(b,g){var r=Math.PI/180,t=Math.acos(Math.max(-1,Math.min(1,Math.cos(b*r)*Math.cos(g*r))))/r;return{pitch:b,roll:g,total:t}}
+function slopeInfo(deg){var r=Math.PI/180,a=Math.abs(deg),t=Math.tan(a*r);return{pct:t*100,run:t>1e-6?1/t:Infinity}}
+function heightFromTilts(d,upDeg,baseDeg){var r=Math.PI/180,tu=Math.tan(upDeg*r),tb=Math.tan(baseDeg*r),h=d*(tu-tb);
+  var su=1+tu*tu,sb=1+tb*tb,e=d*(su+sb)*(1*r)/Math.SQRT2;return{h:h,err:e}}
+function soundDb(rms){return rms>1e-9?20*Math.log10(rms):-180}
+function lightLabel(l){return l<1?'Dark':l<50?'Dim':l<500?'Indoor':l<10000?'Bright':'Daylight / sun'}
 // </MATH>
 
 (function(){
@@ -967,7 +978,7 @@ function acctStatus(){
 function acctUi(){var el=$('#acMsg');if(el)el.innerHTML=acctStatus();if(S.tab==='plots'&&!S.viewId&&!document.activeElement.matches('#fSearch'))renderPlots()}
 function acctCardHTML(){
   var t='<div class="card"><h2>Account and cloud backup</h2>',msg='<div class="small" id="acMsg" style="margin-top:8px;color:var(--bad)">'+acctStatus()+'</div>';
-  if(!sbOn())return t+'<div class="mut small">Not switched on in this version yet. Use the file backup above.</div></div>';
+  if(!sbOn())return'';
   if(!AC.u){
     var pe=pendEm();
     if(pe)return t+'<div class="small">We sent a code to <b>'+esc(pe)+'</b>. Type it here.</div><label>Code from the email</label><input id="acC" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"><div class="row" style="margin-top:10px"><button class="pri" id="acVer">Sign in</button><button id="acAgain">Send a new code</button></div><button id="acBack" style="width:100%;margin-top:8px">Use another email</button>'+msg+'<div class="mut small" style="margin-top:6px">Check the spam folder too. The mail can take a minute.</div></div>';
@@ -1019,8 +1030,9 @@ function quality(rel){return rel<=0.01?{t:'Good',c:'good',d:'about ±1% or bette
 // ---------- toast / sheet ----------
 var toastT=null;
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},2800)}
-function sheet(html){$('#sheet').innerHTML=html;$('#ov').classList.add('on')}
-function closeSheet(){var f=typeof M!=='undefined'&&M&&M.fit;if(f)M.fit=null;$('#ov').classList.remove('on');$('#sheet').innerHTML='';if(f&&typeof scheduleDraw==='function')scheduleDraw()}
+var TOOLX=null;function toolStop(){if(TOOLX){var f=TOOLX;TOOLX=null;try{f()}catch(e){}}}
+function sheet(html){toolStop();$('#sheet').innerHTML=html;$('#ov').classList.add('on')}
+function closeSheet(){toolStop();var f=typeof M!=='undefined'&&M&&M.fit;if(f)M.fit=null;$('#ov').classList.remove('on');$('#sheet').innerHTML='';if(f&&typeof scheduleDraw==='function')scheduleDraw()}
 $('#ov').addEventListener('click',function(e){if(e.target===this)closeSheet()});
 function choose(title,msg,opts){return new Promise(function(res){
   sheet('<h3>'+esc(title)+'</h3><div class="mut">'+msg+'</div><div class="row">'+opts.map(function(o,i){return'<button data-i="'+i+'" class="'+(o.cls||'')+'">'+esc(o.label)+'</button>'}).join('')+'</div>');
@@ -1050,7 +1062,7 @@ function backupJSON(){var pl=clone(S.plots);pl.forEach(function(p){allRings(p).f
 function backupNow(after){
   if(!S.plots.length){toast('No saved plots to back up yet');return}
   var d=new Date(),ymd=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),n=S.plots.length;
-  share('Land Alavu backup',backupJSON(),'land-alavu-backup-'+ymd+'.json','application/json',function(){store(LBK,{t:Date.now(),n:n});if(after)after();else toast('Backup saved. Keep that file safe')});
+  share('Measure All backup',backupJSON(),'measure-all-backup-'+ymd+'.json','application/json',function(){store(LBK,{t:Date.now(),n:n});if(after)after();else toast('Backup saved. Keep that file safe')});
 }
 function isStandalone(){return window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function isIOS(){return/iPhone|iPad|iPod/.test(navigator.userAgent||'')}
@@ -3254,7 +3266,8 @@ function renderMeasure(){
     var hplRow=function(p){return'<button class="hpl" data-id="'+p.id+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.place||'No place')+' · '+fdate(p.ts)+'</small></span><span class="hpa">'+fa(p.area,u0)+' <small>'+UNIT[u0].l+'</small></span></button>'};
     h='<div class="card hero"><div class="hl">Measure a plot</div><div class="mut">Walk it with GPS, mark it on the satellite map, or use a paper plan.</div><button class="pri big" id="bNewPlot">&#65291; Measure a new plot</button></div>'
       +backupCard()
-      +'<div class="card"><b>Tools</b> <span class="mut small">converters &amp; camera measure</span>'+(arOk()?'<div class="row" style="margin-top:8px"><button id="bArHome" class="pri">&#128247; Measure a distance with the camera (AR)</button></div>':'')+cvTiles()+'</div>'
+      +'<div class="card"><b>Measure</b> <span class="mut small">uses your phone sensors</span>'+mtTiles()+'</div>'
+      +'<div class="card"><b>Convert</b> <span class="mut small">units</span>'+cvTiles()+'</div>'
       +'<div class="card hs"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'
       +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>';
   }else{
@@ -3344,7 +3357,7 @@ function renderMeasure(){
   if(q('#bSave'))q('#bSave').onclick=savePlot;
   if(q('#bToMap'))q('#bToMap').onclick=function(){M.refit=true;S.tab='map';render()};
   if(q('#bConv'))q('#bConv').onclick=function(){convSheet('land')};
-  if(q('#bArHome'))q('#bArHome').onclick=arHomeSheet;
+  document.querySelectorAll('button[data-mt]').forEach(function(b){b.onclick=function(){var t=MTOOLS.filter(function(x){return x.id===b.dataset.mt})[0];if(t)t.go()}});
   document.querySelectorAll('button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
   if(q('#bTape'))q('#bTape').onclick=function(){tapeSheet()};
   if(q('#bField'))q('#bField').onclick=fpSheet;
@@ -3464,7 +3477,7 @@ function planCanvas(p,an,pw,ph){
   var rc=p.rec&&recCmp(an.net,an.sig,p.rec);
   if(rc){y+=56;x.font='700 32px '+F;x.fillStyle=rc.within?'#1f7a4d':'#b7791f';x.fillText('Record '+fa(p.rec.a,p.rec.u)+' '+UNIT[p.rec.u].l+'  →  measured '+(rc.pct>0?'+':'−')+Math.abs(rc.pct).toFixed(1)+'%'+(rc.within?' (within error)':''),m,y)}
   if(p.notes){y+=60;x.font='28px '+F;x.fillStyle='#16211a';wrapText(x,'Notes: '+p.notes,pw-2*m).slice(0,4).forEach(function(l){x.fillText(l,m,y);y+=38})}
-  x.font='24px '+F;x.fillStyle='#8a968d';x.fillText('Made with Land Alavu on a phone. An estimate, not a legal survey.',m,ph-50);
+  x.font='24px '+F;x.fillStyle='#8a968d';x.fillText('Made with Measure All on a phone. An estimate, not a legal survey.',m,ph-50);
   return cv;
 }
 function planBlob(p,an,kind){
@@ -3505,6 +3518,131 @@ function renderDetail(p){
   };
 }
 
+
+// ---------- Measure tools (phone sensors) ----------
+function phoneModel(){
+  var ua=navigator.userAgent||'',m=ua.match(/Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/);
+  var base=/iPhone/.test(ua)?'iPhone (iOS Safari does not tell the exact model)':/iPad/.test(ua)?'iPad':m?m[1]:(navigator.platform||'this phone');
+  return base;
+}
+function toolNo(name,why,fix){
+  sheet('<h3>'+esc(name)+' is not available</h3><div class="mut">This phone cannot do it: <b>'+esc(why)+'</b></div>'
+    +'<div class="small" style="margin:10px 0">Phone: '+esc(phoneModel())+(capP()?' &middot; Android app':' &middot; web app')+'</div>'
+    +(fix?'<div class="small" style="margin-bottom:10px">'+fix+'</div>':'')
+    +'<div class="row"><button id="tnOk" class="pri">OK</button></div>');
+  $('#tnOk').onclick=closeSheet;
+}
+function oriStart(onEv,onFail){
+  var got=false,tm,type=('ondeviceorientationabsolute' in window)?'deviceorientationabsolute':'deviceorientation',done=false;
+  var h=function(e){if(e.alpha==null&&e.beta==null&&e.webkitCompassHeading==null)return;got=true;onEv(e)};
+  var stop=function(){done=true;clearTimeout(tm);window.removeEventListener(type,h,true)};
+  var go=function(){if(done)return;window.addEventListener(type,h,true);tm=setTimeout(function(){if(!got){stop();onFail('This phone gives no motion / compass data to the app')}},2500)};
+  var DE=window.DeviceOrientationEvent;
+  if(!DE){onFail('No motion sensor support in this browser');return stop}
+  if(typeof DE.requestPermission==='function'){DE.requestPermission().then(function(r){if(r==='granted')go();else onFail('Motion permission was not given. Allow it and try again.')},function(){onFail('Motion permission could not be asked')})}
+  else go();
+  TOOLX=stop;return stop;
+}
+function toolShell(title,body,extra){
+  sheet('<h3>'+title+'</h3>'+body+'<div class="row" style="margin-top:10px"><button id="tlX" class="pri">Close</button></div>'+(extra||''));
+  $('#tlX').onclick=closeSheet;
+}
+var TCAL={flat:[0,0],up:[0,0]};
+function compassTool(){
+  toolShell('Compass','<div id="cpV" style="text-align:center"><svg id="cpS" viewBox="-100 -100 200 200" width="230" height="230"><circle r="92" fill="none" stroke="currentColor" opacity=".3" stroke-width="2"/><g id="cpD"><text y="-72" text-anchor="middle" font-size="16" font-weight="700" fill="#d33">N</text><text x="76" y="6" text-anchor="middle" font-size="14" fill="currentColor">E</text><text y="84" text-anchor="middle" font-size="14" fill="currentColor">S</text><text x="-76" y="6" text-anchor="middle" font-size="14" fill="currentColor">W</text></g><path d="M0,-86 L8,0 L-8,0 Z" fill="#d33"/></svg><div id="cpN" style="font-size:34px;font-weight:700">--</div><div class="mut small" id="cpM">Hold the phone flat. Keep it away from magnets and metal.</div></div>');
+  oriStart(function(e){
+    var h=e.webkitCompassHeading!=null?e.webkitCompassHeading:compassHeading(e.alpha,e.beta,e.gamma);
+    var abs=e.webkitCompassHeading!=null||e.absolute===true||('ondeviceorientationabsolute' in window);
+    $('#cpD').setAttribute('transform','rotate('+(-h).toFixed(1)+')');
+    $('#cpN').textContent=Math.round(h)+'° '+compassName(h);
+    if(!abs)$('#cpM').textContent='This phone gives a relative direction, not true compass North.';
+  },function(m){toolNo('Compass',m)});
+}
+function levelTool(mode){
+  mode=mode||'flat';
+  toolShell(mode==='flat'?'Level &amp; slope (flat)':'Plumb / wall tilt (upright)','<div class="row" style="margin-bottom:8px"><button id="lvF"'+(mode==='flat'?' class="pri"':'')+'>Phone flat</button><button id="lvU"'+(mode==='up'?' class="pri"':'')+'>Phone upright</button></div>'
+    +'<div style="text-align:center"><svg viewBox="-100 -100 200 200" width="220" height="220"><circle r="92" fill="none" stroke="currentColor" opacity=".35" stroke-width="2"/><circle r="30" fill="none" stroke="currentColor" opacity=".25"/><line x1="-92" x2="92" opacity=".2" stroke="currentColor"/><line y1="-92" y2="92" opacity=".2" stroke="currentColor"/><circle id="lvB" r="16" fill="#3a9" /></svg>'
+    +'<div id="lvN" style="font-size:30px;font-weight:700">--</div><div id="lvS" class="mut"></div></div>'
+    +'<div class="row" style="margin-top:8px"><button id="lvZ">Set zero here</button><button id="lvR">Reset zero</button></div><div class="mut small" style="margin-top:6px">Phone sensor tilt is good to about 0.5 to 1 degree. Put the phone on the surface, or lay it on a straight board first, then set zero on a surface you know is level.</div>');
+  $('#lvF').onclick=function(){toolStop();levelTool('flat')};$('#lvU').onclick=function(){toolStop();levelTool('up')};
+  var last=null;
+  oriStart(function(e){
+    last=e;var c=TCAL[mode],b=(mode==='flat'?e.beta:e.beta-90)-c[0],g=e.gamma-c[1];
+    var tt=tiltFlat(b,g),si=slopeInfo(tt.total),bub=$('#lvB');
+    bub.setAttribute('cx',Math.max(-76,Math.min(76,g*3)).toFixed(1));bub.setAttribute('cy',Math.max(-76,Math.min(76,b*3)).toFixed(1));
+    bub.setAttribute('fill',tt.total<0.5?'#2a9d4f':'#3a7bd5');
+    $('#lvN').textContent=tt.total.toFixed(1)+'°';
+    $('#lvS').innerHTML='Slope '+si.pct.toFixed(1)+' %'+(isFinite(si.run)&&si.run<500?' &middot; 1 in '+si.run.toFixed(1):'')+'<br>Front-back '+b.toFixed(1)+'° &middot; Left-right '+g.toFixed(1)+'°';
+  },function(m){toolNo('Level',m)});
+  $('#lvZ').onclick=function(){if(last){TCAL[mode]=[mode==='flat'?last.beta:last.beta-90,last.gamma];toast('Zero set')}};
+  $('#lvR').onclick=function(){TCAL[mode]=[0,0];toast('Zero reset')};
+}
+function heightTool(){
+  var ok=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+  var vs=null,st={d:'',up:null,base:null},last=null;
+  toolShell('Height','<div style="position:relative;height:200px;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px"><video id="htV" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:0;right:0;top:50%;border-top:2px solid #ff0"></div><div style="position:absolute;top:0;bottom:0;left:50%;border-left:2px solid #ff0"></div><div id="htA" style="position:absolute;left:8px;top:6px;color:#fff;font-weight:700;text-shadow:0 0 3px #000">--</div></div>'
+    +'<div class="row"><input id="htD" inputmode="decimal" placeholder="Distance to it (m)" aria-label="Distance in metres">'+(arOk()?'<button id="htAr" style="flex:0 0 auto">📷 AR</button>':'')+'</div>'
+    +'<div class="row" style="margin-top:8px"><button id="htT">1. Mark TOP</button><button id="htB">2. Mark BASE</button></div><div id="htR" class="small" style="margin-top:8px">Stand on level ground. Type the distance to the object, hold the phone upright, put the cross on the top, tap Mark TOP, then on the bottom, tap Mark BASE.</div>');
+  var calc=function(){var d=parseFloat(($('#htD').value||'').replace(',','.'));st.d=d;
+    if(!(d>0)||st.up==null||st.base==null){$('#htR').innerHTML='Distance: '+(d>0?d+' m':'?')+' &middot; top '+(st.up==null?'?':st.up.toFixed(1)+'°')+' &middot; base '+(st.base==null?'?':st.base.toFixed(1)+'°');return}
+    var r=heightFromTilts(d,st.up,st.base);$('#htR').innerHTML='<div style="font-size:28px;font-weight:700">'+r.h.toFixed(2)+' m</div><div class="mut small">about ±'+Math.max(r.err,0.05).toFixed(2)+' m ('+(r.h*FT).toFixed(1)+' ft). Error grows with distance and when the distance is typed wrongly.</div>'};
+  $('#htD').oninput=calc;
+  $('#htT').onclick=function(){if(last!=null){st.up=last;calc()}};
+  $('#htB').onclick=function(){if(last!=null){st.base=last;calc()}};
+  if($('#htAr'))$('#htAr').onclick=function(){arRun(function(m){$('#htD').value=String(Math.round(m*100)/100);calc()})};
+  var stopO=oriStart(function(e){last=e.beta-90;$('#htA').textContent=(last>=0?'+':'')+last.toFixed(1)+'°'},function(m){toolNo('Height',m)});
+  var prevX=TOOLX;
+  if(ok){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(v){vs=v;var el=$('#htV');if(el)el.srcObject=v;else v.getTracks().forEach(function(t){t.stop()})}).catch(function(){var el=$('#htV');if(el)el.parentNode.style.display='none';toast('No camera view. You can still use the tilt readout.')})}
+  TOOLX=function(){if(prevX)prevX();if(vs)vs.getTracks().forEach(function(t){t.stop()})};
+}
+function soundTool(){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)))return toolNo('Sound level','no microphone access in this browser');
+  toolShell('Sound level','<div style="text-align:center"><div id="snN" style="font-size:44px;font-weight:700">--</div><div id="snM" class="mut small">Asking for the microphone ...</div></div><div class="mut small" style="margin-top:8px">The microphone is not calibrated, so the number is an estimate, often 5 to 10 dB off. Good to compare places, not for a legal noise measurement.</div>');
+  var AC=window.AudioContext||window.webkitAudioContext,ctx=new AC(),st=null,raf=0,mx=-1,sum=0,n=0;
+  TOOLX=function(){cancelAnimationFrame(raf);if(st)st.getTracks().forEach(function(t){t.stop()});try{ctx.close()}catch(e){}};
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+    st=s;var src=ctx.createMediaStreamSource(s),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);var buf=new Float32Array(an.fftSize);
+    var tick=function(){an.getFloatTimeDomainData(buf);var q=0;for(var i=0;i<buf.length;i++)q+=buf[i]*buf[i];var db=Math.max(0,soundDb(Math.sqrt(q/buf.length))+90);
+      mx=Math.max(mx,db);sum+=db;n++;var e=$('#snN');if(!e)return;e.textContent=Math.round(db)+' dB';$('#snM').textContent='Average '+Math.round(sum/n)+' dB · Max '+Math.round(mx)+' dB';raf=requestAnimationFrame(tick)};tick();
+  }).catch(function(){toolNo('Sound level','microphone permission was not given')});
+}
+function lightTool(){
+  var S=window.AmbientLightSensor;
+  if(!S)return toolNo('Light meter','this phone / browser does not give the light sensor to apps',capP()?'The Android app can get it in a later version.':'');
+  var sn;try{sn=new S({frequency:4})}catch(e){return toolNo('Light meter','light sensor is blocked ('+(e.name||'error')+')')}
+  toolShell('Light meter','<div style="text-align:center"><div id="ltN" style="font-size:44px;font-weight:700">--</div><div id="ltM" class="mut"></div></div><div class="mut small" style="margin-top:8px">Phone light sensors are rough. Use it to compare places, not for exact lux.</div>');
+  sn.onreading=function(){var e=$('#ltN');if(e){e.textContent=Math.round(sn.illuminance)+' lux';$('#ltM').textContent=lightLabel(sn.illuminance)}};
+  sn.onerror=function(){toolNo('Light meter','light sensor error')};
+  TOOLX=function(){try{sn.stop()}catch(e){}};try{sn.start()}catch(e){toolNo('Light meter','light sensor could not start')}
+}
+function gpsTool(){
+  if(!navigator.geolocation)return toolNo('Speed &amp; altitude','no GPS access in this browser');
+  toolShell('Speed &amp; altitude (GPS)','<div style="text-align:center"><div id="gsN" style="font-size:44px;font-weight:700">--</div><div id="gsM" class="mut small">Waiting for GPS ... walk or move.</div></div><div id="gsT" class="small" style="margin-top:8px"></div><div class="mut small" style="margin-top:8px">Speed is good when moving. GPS height is often off by 10 to 20 m. A barometer would be better for height differences (needs the Android app).</div>');
+  var mx=0,dist=0,lp=null;
+  var id=navigator.geolocation.watchPosition(function(p){var c=p.coords,v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null;
+    if(v!=null)mx=Math.max(mx,v);
+    if(lp&&c.accuracy<25){var kx=111320*Math.cos(c.latitude*Math.PI/180),d2=Math.hypot((c.longitude-lp.lon)*kx,(c.latitude-lp.lat)*110574);if(d2>2)dist+=d2}
+    lp={lat:c.latitude,lon:c.longitude};
+    var e=$('#gsN');if(!e)return;e.textContent=v==null?'-- km/h':v.toFixed(1)+' km/h';$('#gsM').textContent='GPS ±'+Math.round(c.accuracy)+' m';
+    $('#gsT').innerHTML='Max '+mx.toFixed(1)+' km/h &middot; Moved '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+'<br>Height '+(c.altitude!=null?Math.round(c.altitude)+' m'+(c.altitudeAccuracy?' ±'+Math.round(c.altitudeAccuracy):''):'not given by this phone')+' &middot; Heading '+(c.heading!=null&&!isNaN(c.heading)?Math.round(c.heading)+'°':'--');
+  },function(err){toolNo('Speed & altitude',err.code===1?'location permission was not given':'no GPS fix')},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  TOOLX=function(){navigator.geolocation.clearWatch(id)};
+}
+var MTOOLS=[
+  {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
+  {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'📏',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
+  {id:'compass',n:'Compass',c:'#d63a3a',i:'🧭',go:compassTool},
+  {id:'level',n:'Level',c:'#2a9d4f',i:'⚖️',go:function(){levelTool('flat')}},
+  {id:'slope',n:'Slope',c:'#ff14aa',i:'∠',go:function(){levelTool('flat')}},
+  {id:'height',n:'Height',c:'#8030e0',i:'🌲',go:heightTool},
+  {id:'gps',n:'Speed & altitude',c:'#0dd0b8',i:'🏎️',go:gpsTool},
+  {id:'sound',n:'Sound (dB)',c:'#eea23b',i:'🔊',go:soundTool},
+  {id:'light',n:'Light (lux)',c:'#e6c000',i:'💡',go:lightTool},
+  {id:'baro',n:'Air pressure',c:'#4058ff',i:'💨',go:function(){var P=capP();if(P&&P.Barometer)toast('Barometer');else toolNo('Barometer (air pressure, height difference)','the web app cannot read the pressure sensor',capP()?'Coming in the Android app (needs a phone with a pressure sensor).':'The Android app will read it.')}}
+];
+function mtTiles(){
+  return'<div class="cvg">'+MTOOLS.map(function(t){return'<button class="cvt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+' style="--c:'+t.c+'"><span class="cvi">'+t.i+'</span><span class="cvn">'+t.n+'</span></button>'}).join('')+'</div>';
+}
 function cvTiles(){
   var all=['land'].concat(Object.keys(CONVCAT));
   return'<div class="cvg">'+all.map(function(c){var L=CONVLOOK[c]||['#555','?'];return'<button class="cvt"'+(c==='land'?' id="bConv"':' data-cv="'+c+'"')+' style="--c:'+L[0]+'"><span class="cvi">'+L[1]+'</span><span class="cvn">'+(c==='land'?'Land':CONVCAT[c].t)+'</span></button>'}).join('')+'</div>';
@@ -3578,7 +3716,7 @@ function convOther(cat){
 function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
-  var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. '+(capP()?'<b>Do not uninstall the app or clear its storage.</b> That erases every saved plot.':'<b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased.')+' Photos are not in the backup file. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up all plots</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
+  var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. '+(capP()?'<b>Do not uninstall the app or clear its storage.</b> That erases every saved plot.':'<b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased.')+' Photos are not in the backup file. In the share list pick <b>Gmail / Mail</b> to send the file to your own email, or save it to Drive / Files. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up (send to my email)</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
   h+=acctCardHTML();
   h+='<div class="card"><h2>Units</h2><label>Main area unit</label><select id="sUnit">'+Object.keys(UNIT).map(function(k){return'<option value="'+k+'"'+(st.unit===k?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select>';
   h+='<label>Length unit (distances, sides, perimeter)</label><select id="sLU"><option value="m"'+(st.lunit!=='ft'?' selected':'')+'>metres (m)</option><option value="ft"'+(st.lunit==='ft'?' selected':'')+'>feet (ft)</option></select><button id="mConv" style="margin-top:10px;width:100%">&#128260; Unit converter (cent, sq ft, guntha &hellip;)</button></div>';
@@ -3590,7 +3728,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Land Alavu</h2><div class="mut small">App version v36 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v37 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -3603,7 +3741,7 @@ function renderMore(){
   $('#bKmlAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}share('Land plots KML',kmlOf(S.plots),'land-plots.kml','application/vnd.google-earth.kml+xml')};
   $('#bImp').onclick=function(){
     var fname='';
-    sheet('<h3>Import</h3><div class="mut small">Pick a Land Alavu backup (.json), or a <b>KML</b> or <b>GeoJSON</b> file with plot outlines (from Google Earth or another app). Or paste the text below.</div><input type="file" id="iFile" accept=".json,.geojson,.kml,application/json,application/geo+json,application/vnd.google-earth.kml+xml,text/xml" style="margin-top:10px"><textarea id="iTxt" placeholder="Paste backup, KML or GeoJSON text here" style="margin-top:10px"></textarea><div class="mut small" style="margin-top:6px">KMZ file? Open it in Google Earth and save it as KML first.</div><div class="row"><button class="pri" id="iOk">Import</button><button id="iNo">Cancel</button></div>');
+    sheet('<h3>Import</h3><div class="mut small">Pick a Measure All (or Land Alavu) backup (.json), or a <b>KML</b> or <b>GeoJSON</b> file with plot outlines (from Google Earth or another app). Or paste the text below.</div><input type="file" id="iFile" accept=".json,.geojson,.kml,application/json,application/geo+json,application/vnd.google-earth.kml+xml,text/xml" style="margin-top:10px"><textarea id="iTxt" placeholder="Paste backup, KML or GeoJSON text here" style="margin-top:10px"></textarea><div class="mut small" style="margin-top:6px">KMZ file? Open it in Google Earth and save it as KML first.</div><div class="row"><button class="pri" id="iOk">Import</button><button id="iNo">Cancel</button></div>');
     $('#iNo').onclick=closeSheet;
     $('#iFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;fname=f.name;var r=new FileReader();r.onload=function(){$('#iTxt').value=r.result};r.readAsText(f)};
     $('#iOk').onclick=function(){
