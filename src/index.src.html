@@ -829,6 +829,17 @@ function stepFeed(s,ax,ay,az,t){var m=Math.sqrt(ax*ax+ay*ay+az*az),dt=s.t==null?
   if(s.g==null)s.g=m;s.g+=(1-Math.exp(-dt/0.4))*(m-s.g);s.s+=(1-Math.exp(-dt/0.06))*((m-s.g)-s.s);
   if(s.s>1.2&&!s.up&&t-s.last>280){s.n++;s.last=t;s.up=true}else if(s.s<0.4)s.up=false;return s.n}
 function stepNew(){return{g:null,s:0,up:false,last:-1e9,n:0,t:null}}
+function levelRead(b,g,ang,mode){var r=Math.PI/180,cb=Math.cos(b*r),d0=cb*Math.sin(g*r),d1=-Math.sin(b*r),Z=-cb*Math.cos(g*r),a=(ang||0)*r;
+  var R=d0*Math.cos(a)-d1*Math.sin(a),U=d0*Math.sin(a)+d1*Math.cos(a),D=function(v){return v/r};   // gravity in screen axes: R right, U up, Z out of the screen
+  if(mode==='up'){var E=[['bottom',-U,R],['right',R,U],['top',U,-R],['left',-R,-U]],e=E[0];for(var i=1;i<4;i++)if(E[i][1]>e[1])e=E[i];
+    return{edge:e[0],lr:D(Math.atan2(e[2],e[1])),fb:D(Math.atan2(Z,e[1])),total:D(Math.acos(Math.max(-1,Math.min(1,e[1]))))}}
+  return{edge:'flat',lr:D(Math.atan2(R,-Z)),fb:D(Math.atan2(-U,Math.hypot(R,Z))),total:D(Math.acos(Math.max(-1,Math.min(1,-Z))))}}
+function angDiff(a,b){var d=((a-b)%360+540)%360-180;return Math.abs(d)}
+function speedMbps(bytes,ms){return ms>0?bytes*8/ms/1000:0}
+function speedPick(a){var v=a.filter(function(x){return x>0&&isFinite(x)}).sort(function(x,y){return x-y});if(!v.length)return 0;var h=v.slice(Math.floor(v.length/2));return h.reduce(function(s,x){return s+x},0)/h.length}
+function speedWord(m){return m>=50?'Very fast':m>=15?'Fast':m>=5?'OK':m>=1?'Slow':'Very slow'}
+function dayKey(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function stepDays(days,endT,n){var out=[],d=new Date(endT);d.setHours(12,0,0,0);for(var i=n-1;i>=0;i--){var x=new Date(d.getTime()-i*864e5),k=dayKey(x.getTime());out.push({k:k,d:x,n:Math.max(0,Math.round(+((days||{})[k])||0))})}return out}
 function otsu(g){var hh=new Array(256).fill(0),i,n=g.length,sum=0;for(i=0;i<n;i++)hh[g[i]]++;for(i=0;i<256;i++)sum+=i*hh[i];
   var sB=0,wB=0,mx=-1,th=128;for(i=0;i<256;i++){wB+=hh[i];if(!wB)continue;var wF=n-wB;if(!wF)break;sB+=i*hh[i];var mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>mx){mx=v;th=i}}return th}
 function blobCount(g,w,h,o){o=o||{};var n=w*h,th=Math.max(1,Math.min(254,otsu(g)+(o.off||0))),i,c=0;
@@ -2408,7 +2419,7 @@ function tapeSheet(){
   };
   drawIn();
 }
-function placeTapeShape(make){
+function placeTapeShape(make,at){
   // Where does the plot go? On the Map tab: the middle of the map. Elsewhere: if GPS is fresh we ask, because the plot may be of another place (never guess the user's GPS spot).
   var fresh=S.gps.lat!=null&&Date.now()-S.gps.rx<30000;
   var go=function(org,where){
@@ -2417,8 +2428,10 @@ function placeTapeShape(make){
     M.ring=-1;M.split=null;M.view=null;M.refit=true;S.tab='map';render();gcPhotos();
     if(where==='gps')toast('Plot placed where you stand. If the land is somewhere else: Tools → Move or turn → To middle');
     else if(where==='else'){toolMove();toast('Plot is on the map. Move the map to your land, then tap To middle')}
+    else if(where==='skmap'){MS.lat=org.lat;MS.lon=org.lon;toast('Plot placed where you drew it on the satellite map')}
     else toast('Plot placed in the middle of the map. Use Tools → Move or turn the plot to put it on the land');
   };
+  if(at){start(at,'skmap');return}
   var start=function(org,where){
     if(S.draft.corners.length)choose('Replace the current points?','The points of the current plot will be replaced by the plot drawn from the tape lengths.',[{label:'Replace',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok)go(org,where)});
     else go(org,where);
@@ -2455,11 +2468,11 @@ function skClean(){
   var live={};skItems().forEach(function(it){live[skLenKey(it)]=1});
   Object.keys(SK.est||{}).forEach(function(k){if(!live[k]||!skNum(SK.L[k]))delete SK.est[k]});
 }
-function skData(){return{pts:SK.pts.map(function(p){return[+p.x.toFixed(1),+p.y.toFixed(1),p.id]}),closed:SK.closed,cr:clone(SK.cr),L:clone(SK.L),est:Object.keys(SK.est||{}),nid:SK.nid,u:SK.u,bg:SK.bg?clone(SK.bg):null}}
+function skData(){return{pts:SK.pts.map(function(p){return[+p.x.toFixed(1),+p.y.toFixed(1),p.id]}),closed:SK.closed,cr:clone(SK.cr),L:clone(SK.L),est:Object.keys(SK.est||{}),nid:SK.nid,u:SK.u,bg:SK.bg?clone(SK.bg):null,map:SK.map?clone(SK.map):null}}
 function skStore(){S.draft.sk=skData();saveDraft()}
 function skLoad(){
   var d=S.draft,s=d.sk||(d.tape&&d.tape.sk)||null,t=d.tape;
-  SK.sel=null;SK.pend=-1;SK.un=[];SK.re=[];SK.dn=null;SK.bg=(s&&s.bg)?clone(s.bg):null;
+  SK.sel=null;SK.pend=-1;SK.un=[];SK.re=[];SK.dn=null;SK.bg=(s&&s.bg)?clone(s.bg):null;SK.map=(s&&s.map)?clone(s.map):null;
   if(s){SK.pts=s.pts.map(function(p){return{x:p[0],y:p[1],id:p[2]}});SK.closed=!!s.closed;SK.cr=clone(s.cr||[]);SK.L=clone(s.L||{});SK.est={};(s.est||[]).forEach(function(k){SK.est[k]=1});SK.nid=s.nid||SK.pts.length+1;SK.u=s.u||'m'}
   else if(t&&t.sides&&t.sides.length>=3){
     var n=t.sides.length,i;SK.pts=[];SK.L={};SK.est={};SK.cr=[];SK.nid=n+1;SK.closed=true;SK.u=t.u||'m';
@@ -2558,6 +2571,7 @@ function skSize(){
 function skPaint(){
   var fg=$('#skFg');if(!fg)return;skSize();
   var res=SK.mode==='res'&&SK.res&&SK.res.ok,im=$('#skBgI'),b=SK.bg;
+  skMapPaint(res);
   if(im){
     if(b&&b.on&&SK.bgUrl&&!res){var v=SK.v,a=skS(b.x,b.y,v);
       if(im.getAttribute('data-u')!==SK.bgUrl){im.setAttribute('href',SK.bgUrl);im.setAttributeNS('http://www.w3.org/1999/xlink','href',SK.bgUrl);im.setAttribute('data-u',SK.bgUrl)}
@@ -2628,7 +2642,7 @@ function skPartners(a){
   return ok;
 }
 function skSketchSvg(){
-  var v=SK.v,P=SK.pts,n=P.length,i,Q=P.map(function(q){return skS(q.x,q.y,v)}),g=(SK.bg&&SK.bg.on&&SK.bgUrl)?'':skGrid(v);
+  var v=SK.v,P=SK.pts,n=P.length,i,Q=P.map(function(q){return skS(q.x,q.y,v)}),g=((SK.bg&&SK.bg.on&&SK.bgUrl)||skMapOn())?'':skGrid(v);
   if(n>=2){var pts=Q.map(skXY).join(' ');
     g+=SK.closed?'<polygon points="'+pts+'" fill="var(--fill)" stroke="var(--mut)" stroke-width="2.5" stroke-linejoin="round"/>':'<polyline points="'+pts+'" fill="none" stroke="var(--mut)" stroke-width="2.5" stroke-linejoin="round"/>'}
   SK.cr.forEach(function(c,k){var a=Q[skIdx(c[0])],b=Q[skIdx(c[1])];if(!a||!b)return;var on=skSame(SK.sel,{t:'c',k:k});
@@ -2820,7 +2834,7 @@ function skTap(d){
 function skWire(){
   if(SK.wired)return;SK.wired=true;SK.pl=!!tlGet().skpl;
   var el=document.createElement('div');el.id='skv';
-  el.innerHTML='<div class="skh"><button id="skX" aria-label="Close sketch">✕</button><b>Sketch</b><button id="skUn" aria-label="Undo">↶</button><button id="skRe" aria-label="Redo">↷</button><button id="skMore" aria-label="More">⋯</button></div><div class="sks" id="skStrip"></div><div class="skp" id="skPanel"></div><div id="skCv"><svg id="skSvg" viewBox="0 0 '+SKW+' '+SKH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your sketch"><image id="skBgI" x="0" y="0" width="1" height="1" preserveAspectRatio="none" style="display:none"></image><g id="skFg"></g></svg><div id="skZ"><button id="skZi" aria-label="Zoom in">+</button><button id="skZo" aria-label="Zoom out">&minus;</button><button id="skZf" aria-label="Fit the drawing to the screen">&#10530;</button></div></div>'
+  el.innerHTML='<div class="skh"><button id="skX" aria-label="Close sketch">✕</button><b>Sketch</b><button id="skUn" aria-label="Undo">↶</button><button id="skRe" aria-label="Redo">↷</button><button id="skMore" aria-label="More">⋯</button></div><div class="sks" id="skStrip"></div><div class="skp" id="skPanel"></div><div id="skCv"><svg id="skSvg" viewBox="0 0 '+SKW+' '+SKH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your sketch"><g id="skMapG" pointer-events="none"></g><image id="skBgI" x="0" y="0" width="1" height="1" preserveAspectRatio="none" style="display:none"></image><g id="skFg"></g></svg><div id="skZ"><button id="skZi" aria-label="Zoom in">+</button><button id="skZo" aria-label="Zoom out">&minus;</button><button id="skZf" aria-label="Fit the drawing to the screen">&#10530;</button></div></div>'
     +'<div class="skm" id="skModes"><button data-sm="draw"><b>✏️</b>Draw</button><button data-sm="len"><b>📏</b>Sides</button><button data-sm="move"><b>✥</b>Move</button><button data-sm="cross"><b>✂️</b>Crosses</button><button data-sm="res"><b>✅</b>Result</button></div>';
   document.body.appendChild(el);
   var svg=$('#skSvg');
@@ -2915,9 +2929,10 @@ function skPhotoSheet(){
   }
 }
 function skMore(){
-  sheet('<h3>Sketch tools</h3><div class="tools"><button id="mTurn">🔄 Turn sketch 90°<small>Changes which side is North.</small></button><button id="mPh">📷 Photo of your plan<small>Draw the outline from a picture.</small></button><button id="mFit">⤢ Fit to screen<small>Make the drawing big.</small></button><button id="mRev"'+(SK.pts.length>=3?'':' disabled')+'>↔ Reverse the numbering<small>Corner 1 stays, the order flips.</small></button><button id="mSug"'+(SK.pts.length>=4&&SK.closed?'':' disabled')+'>✂️ Suggest crosses<small>Best corner, all inside.</small></button><button id="mClr"'+(SK.cr.length?'':' disabled')+'>Clear crosses<small>Remove all crosses.</small></button><button id="mNew" class="danger">New sketch<small>Erase this drawing.</small></button></div><div class="row"><button id="mOk">Close</button></div>');
+  sheet('<h3>Sketch tools</h3><div class="tools"><button id="mTurn">🔄 Turn sketch 90°<small>Changes which side is North.</small></button><button id="mMap">🛰️ Satellite map behind<small>Draw on top of the real land.</small></button><button id="mPh">📷 Photo of your plan<small>Draw the outline from a picture.</small></button><button id="mFit">⤢ Fit to screen<small>Make the drawing big.</small></button><button id="mRev"'+(SK.pts.length>=3?'':' disabled')+'>↔ Reverse the numbering<small>Corner 1 stays, the order flips.</small></button><button id="mSug"'+(SK.pts.length>=4&&SK.closed?'':' disabled')+'>✂️ Suggest crosses<small>Best corner, all inside.</small></button><button id="mClr"'+(SK.cr.length?'':' disabled')+'>Clear crosses<small>Remove all crosses.</small></button><button id="mNew" class="danger">New sketch<small>Erase this drawing.</small></button></div><div class="row"><button id="mOk">Close</button></div>');
   $('#mOk').onclick=closeSheet;
   $('#mPh').onclick=function(){closeSheet();skPhotoSheet()};
+  $('#mMap').onclick=function(){closeSheet();skMapSheet()};
   $('#mRev').onclick=function(){closeSheet();if(SK.pts.length<3)return;skPush();SK.pts=[SK.pts[0]].concat(SK.pts.slice(1).reverse());SK.sel=null;skAfter()};
   $('#mTurn').onclick=function(){closeSheet();skTurn()};$('#mFit').onclick=function(){closeSheet();skFit()};
   $('#mSug').onclick=function(){closeSheet();skSuggest()};$('#mClr').onclick=function(){closeSheet();skPush();SK.cr=[];SK.sel=null;skAfter()};
@@ -2930,6 +2945,53 @@ function skShut(){
   if(!SK.open)return;SK.open=false;skStore();$('#skv').style.display='none';document.body.style.overflow='';
   if(S.tab==='measure')renderMeasure();
 }
+// ----- satellite map behind the sketch: SK.map = {lat,lon (the map spot of world point ax,ay), ax, ay, mpu (metres per sketch unit), op, on}. Top of the sketch = North.
+function skMapOn(){return!!(SK.map&&SK.map.on)}
+function skMapPaint(res){
+  var g=$('#skMapG');if(!g)return;var m=SK.map;
+  if(!m||!m.on||res){g.style.display='none';return}g.style.display='';g.setAttribute('opacity',m.op==null?1:m.op);
+  var v=SK.v,mps=m.mpu/v.z,z=Math.max(3,Math.min(MAXNAT,Math.ceil(Math.log(mpp(m.lat,0)/mps)/Math.LN2))),k=mpp(m.lat,z)/mps,
+    a=skS(m.ax,m.ay,v),px0=mX(m.lon,z),py0=mY(m.lat,z),n=Math.pow(2,z),
+    x0=Math.floor((px0-a.x/k)/256),x1=Math.floor((px0+(SKW-a.x)/k)/256),y0=Math.max(0,Math.floor((py0-a.y/k)/256)),y1=Math.min(n-1,Math.floor((py0+(SKH-a.y)/k)/256)),want={},tx,ty;
+  if((x1-x0+1)*(y1-y0+1)>60)return;
+  for(ty=y0;ty<=y1;ty++)for(tx=x0;tx<=x1;tx++){var wx=((tx%n)+n)%n;want[z+'/'+ty+'/'+tx]={u:TILE_B.replace('{z}',z).replace('{x}',wx).replace('{y}',ty),x:a.x+(tx*256-px0)*k,y:a.y+(ty*256-py0)*k,s:256*k+0.6}}
+  Array.prototype.slice.call(g.children).forEach(function(im){if(!want[im.getAttribute('data-k')])im.remove()});
+  Object.keys(want).forEach(function(key){var w=want[key],im=g.querySelector('[data-k="'+key+'"]');
+    if(!im){im=document.createElementNS('http://www.w3.org/2000/svg','image');im.setAttribute('data-k',key);im.setAttribute('preserveAspectRatio','none');im.setAttribute('href',w.u);im.setAttributeNS('http://www.w3.org/1999/xlink','href',w.u);g.appendChild(im)}
+    im.setAttribute('x',w.x.toFixed(1));im.setAttribute('y',w.y.toFixed(1));im.setAttribute('width',w.s.toFixed(1));im.setAttribute('height',w.s.toFixed(1))});
+}
+function skMapGeo(x,y){var m=SK.map;return fromXY((x-m.ax)*m.mpu,-(y-m.ay)*m.mpu,m.lat,m.lon)}
+function skMapOrigin(){if(!skMapOn()||SK.pts.length<3)return null;var c=centroid(SK.pts.map(function(p){return{x:p.x,y:p.y}}));return skMapGeo(c.x,c.y)}
+function skMapStart(lat,lon){var v=SK.v;SK.map={lat:lat,lon:lon,ax:v.cx,ay:v.cy,mpu:120/(SKW/v.z),op:1,on:true};skStore();skRender();
+  toast(SK.pts.length?'Map is behind the sketch. Drag the map with one finger, pinch to zoom, then redraw the corners on the land':'Map is behind the sketch. Zoom to your land, then tap the corners')}
+function skMapLens(){   // empty sides / crosses get the length measured on the satellite map (marked as estimates)
+  if(!skMapOn())return;var f=SK.u==='ft'?1/0.3048:1,n=0;
+  skItems().forEach(function(it){var k=skLenKey(it);if(skNum(SK.L[k]))return;var e=skEnds(it);if(!e[0]||!e[1])return;
+    SK.L[k]=String(+(Math.hypot(e[0].x-e[1].x,e[0].y-e[1].y)*SK.map.mpu*f).toFixed(1));SK.est[k]=1;n++});
+  skStore();skRender();toast(n?n+' length'+(n>1?'s':'')+' taken from the map (marked ~). Tape them for a better result':'Every side and cross already has a length');
+}
+function skMapSheet(){
+  var m=SK.map;
+  if(!m){
+    sheet('<h3>Satellite map behind the sketch</h3><div class="small">Draw the corners on top of the real land. The map needs internet. Where is the land?</div><div class="tools" style="margin-top:8px"><button id="smHere">📍 Where I stand<small>Uses your GPS location.</small></button><button id="smMid">🗺️ Middle of the Map tab<small>Search the place on the Map tab first, then come back.</small></button></div><div class="row"><button id="smX">Cancel</button></div>');
+    $('#smX').onclick=closeSheet;
+    $('#smMid').onclick=function(){closeSheet();skMapStart(MS.lat,MS.lon)};
+    $('#smHere').onclick=function(){
+      if(S.gps.lat!=null&&Date.now()-S.gps.rx<60000){closeSheet();skMapStart(S.gps.lat,S.gps.lon);return}
+      if(!navigator.geolocation){toast('This phone gives no location. Use the middle of the Map tab');return}
+      toast('Getting your location ...');
+      navigator.geolocation.getCurrentPosition(function(p){closeSheet();skMapStart(p.coords.latitude,p.coords.longitude)},function(){toast('Location was not given. Use the middle of the Map tab')},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})};
+    return}
+  sheet('<h3>Satellite map behind the sketch</h3><div class="row"><button id="smOn" class="pri">'+(m.on?'Hide the map':'Show the map')+'</button></div>'
+    +'<div class="small" style="margin-top:10px">See-through</div><input id="smOp" type="range" min="0.2" max="1" step="0.05" value="'+(m.op==null?1:m.op)+'" style="width:100%">'
+    +'<div class="tools" style="margin-top:8px"><button id="smLen"'+(SK.closed?'':' disabled')+'>📏 Lengths from the map<small>Fills only the empty sides and crosses. About 1 to 3 m off.</small></button><button id="smRm" class="danger">Remove the map<small>The drawing stays.</small></button></div>'
+    +'<div class="mut small">When you tap Put on the map, the plot goes where you drew it. Map pictures can be a few metres off and a few years old; typed tape lengths always win.</div><div class="row" style="margin-top:8px"><button id="smX">Close</button></div>');
+  $('#smX').onclick=closeSheet;
+  $('#smOn').onclick=function(){m.on=!m.on;skStore();closeSheet();skRender()};
+  $('#smOp').oninput=function(){m.op=parseFloat(this.value);skStore();skPaint()};
+  $('#smLen').onclick=function(){closeSheet();skMapLens()};
+  $('#smRm').onclick=function(){SK.map=null;skStore();closeSheet();skRender()};
+}
 function skPlace(){
   var r=SK.res;if(!r||!r.ok)return;
   placeTapeShape(function(org){
@@ -2940,7 +3002,7 @@ function skPlace(){
     var cs=tapeCorners(r.Q,org.lat,org.lon,90,false);
     if(r.estN){tp.est={n:r.estN,sig:Math.round(r.estSig*10)/10};var ac=Math.max(0.1,estAcc(r.Q,r.sig));cs.forEach(function(c){c.acc=ac})}
     return{corners:cs,tape:tp};
-  });
+  },skMapOrigin());
 }
 
 // ---------- field plan: from the rough GPS / map draft to exact tape lengths in the fewest steps ----------
@@ -3624,39 +3686,46 @@ function toolShell(title,body,extra){
 }
 var TCAL={flat:[0,0],up:[0,0]};
 function compassTool(){
-  toolShell('Compass','<div id="cpV" style="text-align:center"><svg id="cpS" viewBox="-100 -100 200 200" width="230" height="230"><circle r="92" fill="none" stroke="currentColor" opacity=".3" stroke-width="2"/><g id="cpD"><text y="-72" text-anchor="middle" font-size="16" font-weight="700" fill="#d33">N</text><text x="76" y="6" text-anchor="middle" font-size="14" fill="currentColor">E</text><text y="84" text-anchor="middle" font-size="14" fill="currentColor">S</text><text x="-76" y="6" text-anchor="middle" font-size="14" fill="currentColor">W</text><g id="cpQ" style="display:none"><circle cy="-92" r="9" fill="#1a8a3c"/><rect x="-4" y="-97" width="8" height="8" fill="#111"/></g></g><path d="M0,-86 L8,0 L-8,0 Z" fill="#d33"/></svg><div id="cpN" style="font-size:34px;font-weight:700">--</div><div class="mut small" id="cpM">Hold the phone flat. Keep it away from magnets and metal.</div><div class="row" style="margin-top:10px"><button id="cpQb">Show Qibla (Makkah)</button></div><div id="cpQt" class="small" style="margin-top:6px"></div></div>');
+  var QB=null,onQ=false;
+  toolShell('Compass','<div id="cpV" style="text-align:center;border-radius:14px;padding:6px 0;transition:background .25s"><svg id="cpS" viewBox="-100 -100 200 200" width="230" height="230"><circle r="92" fill="none" stroke="currentColor" opacity=".3" stroke-width="2"/><g id="cpD"><text y="-72" text-anchor="middle" font-size="16" font-weight="700" fill="#d33">N</text><text x="76" y="6" text-anchor="middle" font-size="14" fill="currentColor">E</text><text y="84" text-anchor="middle" font-size="14" fill="currentColor">S</text><text x="-76" y="6" text-anchor="middle" font-size="14" fill="currentColor">W</text><g id="cpQ" style="display:none"><circle cy="-92" r="9" fill="#1a8a3c"/><rect x="-4" y="-97" width="8" height="8" fill="#111"/></g></g><path d="M0,-86 L8,0 L-8,0 Z" fill="#d33"/></svg><div id="cpN" style="font-size:34px;font-weight:700">--</div><div class="mut small" id="cpM">Hold the phone flat. Keep it away from magnets and metal.</div><div class="row" style="margin-top:10px"><button id="cpQb">Show Qibla (Makkah)</button></div><div id="cpQt" class="small" style="margin-top:6px"></div></div>');
   $('#cpQb').onclick=function(){
     if(!navigator.geolocation){$('#cpQt').textContent='This phone gives no location, so Qibla cannot be worked out.';return}
     $('#cpQt').textContent='Getting your location ...';
     navigator.geolocation.getCurrentPosition(function(p){var q=qibla(p.coords.latitude,p.coords.longitude),g=$('#cpQ');if(!g)return;
-      g.setAttribute('transform','rotate('+q.b.toFixed(1)+')');g.style.display='';
+      QB=q.b;g.setAttribute('transform','rotate('+q.b.toFixed(1)+')');g.style.display='';
       $('#cpQt').innerHTML='<b>Qibla '+Math.round(q.b)+'° '+compassName(q.b)+'</b> &middot; Makkah '+Math.round(q.km).toLocaleString()+' km away.<br>Turn until the <b>green dot</b> is at the top of the dial. Stay away from metal; calibrate the compass by moving the phone in a figure 8. Accurate to a few degrees at best.'},
       function(){var t=$('#cpQt');if(t)t.textContent='Location was not given, so Qibla cannot be worked out.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
   oriStart(function(e){
     var h=e.webkitCompassHeading!=null?e.webkitCompassHeading:compassHeading(e.alpha,e.beta,e.gamma);
+    if(Math.abs(e.beta||0)<50&&Math.abs(e.gamma||0)<60)h=(h+scrAngle())%360;   // phone flat with the screen turned to landscape: the top of the screen is a side of the phone
     var abs=e.webkitCompassHeading!=null||e.absolute===true||('ondeviceorientationabsolute' in window);
     $('#cpD').setAttribute('transform','rotate('+(-h).toFixed(1)+')');
     $('#cpN').textContent=Math.round(h)+'° '+compassName(h);
+    if(QB!=null){var dq=angDiff(h,QB),v=$('#cpV');   // on Qibla: green background + one short buzz (5 deg in, 8 deg out so it does not flicker)
+      if(!onQ&&dq<=5){onQ=true;if(navigator.vibrate)navigator.vibrate(120)}else if(onQ&&dq>8)onQ=false;
+      v.style.background=onQ?'#1a8a3c':'';v.style.color=onQ?'#fff':'';$('#cpM').textContent=onQ?'You are facing the Qibla':(dq<30?'Turn slowly, Qibla is '+Math.round(dq)+'° away':'Turn until the green dot is at the top');}
     if(!abs)$('#cpM').textContent='This phone gives a relative direction, not true compass North.';
   },function(m){toolNo('Compass',m)});
 }
+function scrAngle(){var a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0);return((a%360)+360)%360}
 function levelTool(mode){
   mode=mode||'flat';
   toolShell(mode==='flat'?'Level &amp; slope (flat)':'Plumb / wall tilt (upright)','<div class="row" style="margin-bottom:8px"><button id="lvF"'+(mode==='flat'?' class="pri"':'')+'>Phone flat</button><button id="lvU"'+(mode==='up'?' class="pri"':'')+'>Phone upright</button></div>'
     +'<div style="text-align:center"><svg viewBox="-100 -100 200 200" width="220" height="220"><circle r="92" fill="none" stroke="currentColor" opacity=".35" stroke-width="2"/><circle r="30" fill="none" stroke="currentColor" opacity=".25"/><line x1="-92" x2="92" opacity=".2" stroke="currentColor"/><line y1="-92" y2="92" opacity=".2" stroke="currentColor"/><circle id="lvB" r="16" fill="#3a9" /></svg>'
-    +'<div id="lvN" style="font-size:30px;font-weight:700">--</div><div id="lvS" class="mut"></div></div>'
-    +'<div class="row" style="margin-top:8px"><button id="lvZ">Set zero here</button><button id="lvR">Reset zero</button></div><div class="mut small" style="margin-top:6px">Phone sensor tilt is good to about 0.5 to 1 degree. Put the phone on the surface, or lay it on a straight board first, then set zero on a surface you know is level.</div>');
+    +'<div id="lvN" style="font-size:30px;font-weight:700">--</div><div id="lvS" class="mut"></div><div id="lvE" class="small" style="margin-top:4px"></div></div>'
+    +'<div class="row" style="margin-top:8px"><button id="lvZ">Set zero here</button><button id="lvR">Reset zero</button></div><div class="mut small" style="margin-top:6px">Works with the phone in portrait or landscape. '+(mode==='up'?'Stand the phone on any edge (short side or long side) against the wall or post. ':'')+'Phone sensor tilt is good to about 0.5 to 1 degree. Put the phone on the surface, or lay it on a straight board first, then set zero on a surface you know is level.</div>');
   $('#lvF').onclick=function(){toolStop();levelTool('flat')};$('#lvU').onclick=function(){toolStop();levelTool('up')};
-  var last=null;
+  var last=null,EW={bottom:'short side (portrait)',top:'short side, upside down',left:'long side (landscape)',right:'long side (landscape)'};
   oriStart(function(e){
-    last=e;var c=TCAL[mode],b=(mode==='flat'?e.beta:e.beta-90)-c[0],g=e.gamma-c[1];
-    var tt=tiltFlat(b,g),si=slopeInfo(tt.total),bub=$('#lvB');
+    var L=levelRead(e.beta||0,e.gamma||0,scrAngle(),mode);last=L;var c=TCAL[mode],b=L.fb-c[0],g=L.lr-c[1];
+    var tt=(c[0]||c[1])?tiltFlat(b,g):{total:L.total},si=slopeInfo(tt.total),bub=$('#lvB');if(!bub)return;
     bub.setAttribute('cx',Math.max(-76,Math.min(76,g*3)).toFixed(1));bub.setAttribute('cy',Math.max(-76,Math.min(76,b*3)).toFixed(1));
     bub.setAttribute('fill',tt.total<0.5?'#2a9d4f':'#3a7bd5');
     $('#lvN').textContent=tt.total.toFixed(1)+'°';
     $('#lvS').innerHTML='Slope '+si.pct.toFixed(1)+' %'+(isFinite(si.run)&&si.run<500?' &middot; 1 in '+si.run.toFixed(1):'')+'<br>Front-back '+b.toFixed(1)+'° &middot; Left-right '+g.toFixed(1)+'°';
+    $('#lvE').textContent=mode==='up'?'Phone standing on its '+EW[L.edge]:'';
   },function(m){toolNo('Level',m)});
-  $('#lvZ').onclick=function(){if(last){TCAL[mode]=[mode==='flat'?last.beta:last.beta-90,last.gamma];toast('Zero set')}};
+  $('#lvZ').onclick=function(){if(last){TCAL[mode]=[last.fb,last.lr];toast('Zero set')}};
   $('#lvR').onclick=function(){TCAL[mode]=[0,0];toast('Zero reset')};
 }
 function heightTool(){
@@ -3851,18 +3920,49 @@ function metalTool(){
   if(!natSensor('magnet',on,no)){
     if(window.Magnetometer){try{var m=new Magnetometer({frequency:20});m.onreading=function(){on(Math.hypot(m.x,m.y,m.z))};m.onerror=no;m.start();var pv=TOOLX;TOOLX=function(){if(pv)pv();try{m.stop()}catch(e){}}}catch(e){no()}}
     else no()}}
+function stepChart(rows,month){   // one series, one hue: bars from the baseline, tap a bar to read its day
+  var W=340,H=130,top=14,bot=20,mx=Math.max(1000,Math.max.apply(null,rows.map(function(r){return r.n}))),n=rows.length,gap=2,bw=(W-gap*(n-1))/n,sc=(H-top-bot)/mx,svg='';
+  var av=rows.reduce(function(s,r){return s+r.n},0)/n,ay=(H-bot-av*sc).toFixed(1);
+  rows.forEach(function(r,i){var h=Math.max(r.n?2:0,r.n*sc),x=(i*(bw+gap)).toFixed(1),y=(H-bot-h).toFixed(1),rr=Math.min(4,bw/2,h);
+    svg+='<path d="M'+x+','+(H-bot)+'v'+(-(h-rr)).toFixed(1)+'q0,'+(-rr).toFixed(1)+' '+rr.toFixed(1)+','+(-rr).toFixed(1)+'h'+(bw-2*rr).toFixed(1)+'q'+rr.toFixed(1)+',0 '+rr.toFixed(1)+','+rr.toFixed(1)+'v'+(h-rr).toFixed(1)+'z" fill="#1c7ed6"/>';
+    svg+='<rect class="stb" data-i="'+i+'" x="'+x+'" y="0" width="'+(bw+gap).toFixed(1)+'" height="'+H+'" fill="transparent"/>';
+    var lab=month?(i%5===0||i===n-1?String(r.d.getDate()):''):r.d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,2);
+    if(lab)svg+='<text x="'+(i*(bw+gap)+bw/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">'+lab+'</text>'});
+  svg+='<line x1="0" x2="'+W+'" y1="'+(H-bot)+'" y2="'+(H-bot)+'" stroke="currentColor" opacity=".25"/><line x1="0" x2="'+W+'" y1="'+ay+'" y2="'+ay+'" stroke="currentColor" opacity=".45" stroke-dasharray="4 3"/><text x="'+W+'" y="'+(+ay-3)+'" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">avg '+Math.round(av).toLocaleString()+'</text>';
+  return'<svg id="stCh" viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;max-width:420px;touch-action:manipulation">'+svg+'</svg>';
+}
 function stepTool(){
-  var cf=tlGet(),len=cf.stepLen||0.7,S=stepNew(),got=false,tmo=null,paused=false;
-  toolShell('Step counter & walking distance','<div style="text-align:center"><div id="stN" style="font-size:56px;font-weight:700">0</div><div class="mut">steps</div><div id="stD" style="font-size:26px;font-weight:700;margin-top:4px">0 m</div></div><div class="row" style="margin-top:8px"><button id="stP">Pause</button><button id="stR">Reset</button></div>'
+  var cf=tlGet(),len=cf.stepLen||0.7,S=stepNew(),got=false,tmo=null,paused=false,P=capP(),SP=P&&P.Steps,view='week',days={};
+  var km=function(st){var m=st*len;return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'};
+  toolShell('Steps &amp; walking distance','<div id="stA" class="card" style="padding:10px;margin-bottom:10px"></div>'
+    +'<div class="small"><b>Count a walk now</b></div><div style="text-align:center"><div id="stN" style="font-size:44px;font-weight:700">0</div><div class="mut">steps</div><div id="stD" style="font-size:22px;font-weight:700;margin-top:4px">0 m</div></div><div class="row" style="margin-top:8px"><button id="stP">Pause</button><button id="stR">Reset</button></div>'
     +'<div class="small" style="margin-top:10px">My step length (m)</div><div class="row"><input id="stL" inputmode="decimal" value="'+len+'"></div><div class="small" style="margin-top:8px">Or calibrate: reset, walk a known distance, type it here</div><div class="row"><input id="stW" inputmode="decimal" placeholder="Distance walked (m)"><button id="stK" style="flex:0 0 auto">Calibrate</button></div>'
-    +'<div class="mut small" style="margin-top:6px">Counts steps from the phone motion sensor while the phone is in your hand or pocket; expect about 5 to 10 % error. The screen must stay on.</div>');
-  var paint=function(){var n=$('#stN');if(!n)return;n.textContent=S.n;var l=parseFloat(($('#stL').value||'').replace(',','.'))||len;if(l!==len&&l>0){len=l;tlSet('stepLen',l)}$('#stD').textContent=(S.n*l>=1000?(S.n*l/1000).toFixed(2)+' km':Math.round(S.n*l)+' m')};
+    +'<div class="mut small" style="margin-top:6px">"Count a walk now" uses the motion sensor while this screen is open; expect about 5 to 10 % error.</div>');
+  var auto=function(){var a=$('#stA');if(!a)return;
+    if(!SP){a.innerHTML='<b>Daily steps (automatic)</b><div class="mut small" style="margin-top:4px">Counting steps all day in the background needs the Android app on a phone with a step sensor. '+(capP()?'':'Here you can count a walk while this screen is open.')+'</div>';return}
+    SP.status().then(function(st){if(!$('#stA'))return;
+      if(!st.ok){a.innerHTML='<b>Daily steps (automatic)</b><div class="mut small" style="margin-top:4px">This phone ('+esc(phoneModel())+') has no step sensor, so steps cannot be counted in the background. You can still count a walk below.</div>';return}
+      if(!st.on){a.innerHTML='<b>Daily steps (automatic)</b><div class="small" style="margin-top:4px">Count your walking steps every day, even when the app is closed. Uses the phone\'s step sensor (very little battery). Only walking steps are counted; riding a bike, car or bus is mostly not counted, but a bumpy ride can add a few steps. Your steps stay on this phone.</div>'
+        +(st.perm==='denied'?'<div class="small" style="margin-top:6px;color:#c92a2a">The "Physical activity" permission was refused. Allow it in Android Settings &gt; Apps &gt; Measure All &gt; Permissions.</div>':'')
+        +'<div class="row" style="margin-top:8px"><button id="stOn" class="pri">Turn on daily steps</button></div>';
+        $('#stOn').onclick=function(){SP.enable().then(function(){toast('Daily steps on');auto()},function(){toast('Permission was not given');auto()})};return}
+      SP.history().then(function(h){if(!$('#stA'))return;days=h.days||{};var rows=stepDays(days,Date.now(),view==='week'?7:30),t=rows[rows.length-1].n,sum=rows.reduce(function(s,r){return s+r.n},0);
+        a.innerHTML='<div class="row" style="align-items:baseline"><b style="flex:1">Today</b><span class="mut small">counted in the background</span></div><div style="font-size:40px;font-weight:700">'+t.toLocaleString()+' <span style="font-size:16px;font-weight:400" class="mut">steps &middot; about '+km(t)+'</span></div>'
+          +'<div class="row" id="stV" style="margin:8px 0"><button data-v="week"'+(view==='week'?' class="pri"':'')+'>Week</button><button data-v="month"'+(view==='month'?' class="pri"':'')+'>Month</button></div>'
+          +'<div class="small" style="margin-bottom:4px">Steps per day, last '+(view==='week'?'7':'30')+' days</div>'+stepChart(rows,view==='month')
+          +'<div id="stTip" class="small" style="min-height:18px;margin-top:4px">Total '+sum.toLocaleString()+' steps &middot; about '+km(sum)+' &middot; tap a bar for that day</div>'
+          +'<div class="mut small" style="margin-top:4px">Updated about every 15 minutes. Days before you turned it on show 0.</div><div class="row" style="margin-top:6px"><button id="stOff">Turn off daily steps</button></div>';
+        document.querySelectorAll('#stV button').forEach(function(b){b.onclick=function(){view=b.dataset.v;auto()}});
+        document.querySelectorAll('#stCh .stb').forEach(function(b){b.onclick=function(){var r=rows[+b.dataset.i];$('#stTip').textContent=r.d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+': '+r.n.toLocaleString()+' steps, about '+km(r.n)}});
+        $('#stOff').onclick=function(){SP.disable().then(function(){toast('Daily steps off');auto()})}})}).catch(function(){var x=$('#stA');if(x)x.innerHTML='<div class="mut small">Daily steps could not be read.</div>'})};
+  var paint=function(){var n=$('#stN');if(!n)return;n.textContent=S.n;var l=parseFloat(($('#stL').value||'').replace(',','.'))||len;if(l!==len&&l>0){len=l;tlSet('stepLen',l)}$('#stD').textContent=km(S.n)};
   var hm=function(e){var a=e.accelerationIncludingGravity;if(!a||a.x==null||paused)return;got=true;stepFeed(S,a.x,a.y,a.z,performance.now());paint()};
-  var go=function(){window.addEventListener('devicemotion',hm);tmo=setTimeout(function(){if(!got)toolNo('Step counter','no motion data from this phone')},2500);var pv=TOOLX;TOOLX=function(){if(pv)pv();clearTimeout(tmo);window.removeEventListener('devicemotion',hm)}};
+  var go=function(){window.addEventListener('devicemotion',hm);tmo=setTimeout(function(){if(!got&&!SP)toolNo('Step counter','no motion data from this phone')},2500);var pv=TOOLX;TOOLX=function(){if(pv)pv();clearTimeout(tmo);window.removeEventListener('devicemotion',hm)}};
   $('#stP').onclick=function(){paused=!paused;$('#stP').textContent=paused?'Resume':'Pause'};
   $('#stR').onclick=function(){S=stepNew();paint()};
   $('#stL').oninput=paint;
   $('#stK').onclick=function(){var v=parseFloat(($('#stW').value||'').replace(',','.'));if(S.n<5){toast('Walk at least 5 steps first');return}if(!(v>0)){toast('Type the distance you walked');return}len=Math.round(v/S.n*100)/100;$('#stL').value=len;tlSet('stepLen',len);toast('Step length '+len+' m saved');paint()};
+  auto();
   if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().then(function(r){if(r==='granted')go();else toolNo('Step counter','motion permission was not given')}).catch(function(){toolNo('Step counter','motion permission was not given')});
   else go();paint()}
 function rulerTool(){
@@ -3880,6 +3980,43 @@ function rulerTool(){
     document.getElementById('rlS').oninput=up;up();
     document.getElementById('rlO').onclick=function(){pm=parseFloat(document.getElementById('rlS').value);tlSet('pxmm',pm);show()};document.getElementById('rlN').onclick=show};
   closeSheet();show()}
+var SPD='https://speed.cloudflare.com/';   // Cloudflare's public speed test server (it sees the phone's IP address, like any website)
+function netType(){var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection,t=c&&c.type;return t==='wifi'||t==='ethernet'?'wifi':t==='cellular'?'mobile':''}
+function speedTool(){
+  if(navigator.onLine===false)return toolNo('Internet speed test','the phone is not connected to the internet','Turn on mobile data or Wi-Fi and try again.');
+  if(!window.fetch||!window.performance)return toolNo('Internet speed test','this browser cannot time downloads');
+  var nt=netType(),run=0,hist=tlGet().speed||[];
+  var row=function(k){var r=hist.filter(function(x){return x.net===k})[0];return r?'<b>'+r.dl.toFixed(1)+'</b> down &middot; <b>'+r.ul.toFixed(1)+'</b> up Mbps &middot; '+Math.round(r.ping)+' ms <span class="mut">('+new Date(r.t).toLocaleDateString()+')</span>':'<span class="mut">not tested yet</span>'};
+  var paintH=function(){var h=$('#spH');if(h)h.innerHTML='<div>&#128246; Mobile data: '+row('mobile')+'</div><div style="margin-top:4px">&#128225; Wi-Fi: '+row('wifi')+'</div>'};
+  toolShell('Internet speed test','<div class="small" style="margin-bottom:6px">Testing on:</div><div class="row" id="spNet"><button data-n="mobile">&#128246; Mobile data</button><button data-n="wifi">&#128225; Wi-Fi</button></div>'
+    +'<div id="spAuto" class="mut small" style="margin-top:4px"></div>'
+    +'<div style="text-align:center;margin-top:10px"><div class="row" style="justify-content:center;gap:18px"><div><div class="mut small">Download</div><div id="spD" style="font-size:30px;font-weight:700">--</div></div><div><div class="mut small">Upload</div><div id="spU" style="font-size:30px;font-weight:700">--</div></div><div><div class="mut small">Ping</div><div id="spP" style="font-size:30px;font-weight:700">--</div></div></div><div class="mut small">Mbps (megabits per second) &middot; ping in ms</div><div id="spM" class="small" style="margin-top:6px"></div></div>'
+    +'<div class="row" style="margin-top:10px"><button id="spGo" class="pri">Start test</button></div>'
+    +'<div class="small" style="margin-top:12px"><b>Last results</b></div><div id="spH" class="small" style="margin-top:4px"></div>'
+    +'<div class="mut small" style="margin-top:8px">Uses about 20 to 60 MB of data on a fast line. The test talks to Cloudflare\'s speed test server, which sees your IP address. Results change with signal, place and time of day.</div>');
+  var setNet=function(k){nt=k;document.querySelectorAll('#spNet button').forEach(function(b){b.classList.toggle('pri',b.dataset.n===k)})};
+  document.querySelectorAll('#spNet button').forEach(function(b){b.onclick=function(){setNet(b.dataset.n)}});
+  if(nt){setNet(nt);$('#spAuto').textContent='Found by the phone. Tap the other one if it is wrong.'}else $('#spAuto').textContent='This phone does not say which one it uses: tap the right one.';
+  paintH();
+  var my=function(){return run};
+  var get=function(n){var t0=performance.now();return fetch(SPD+'__down?bytes='+n+'&r='+Math.random(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){return{b:b.byteLength,ms:performance.now()-t0}})};
+  var put=function(n){var body=new Uint8Array(n),t0=performance.now();return fetch(SPD+'__up?r='+Math.random(),{method:'POST',body:body,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(){return{b:n,ms:performance.now()-t0}})};
+  var phase=function(fn,sizes,el,lim){var out=[],t0=performance.now(),i=0,id=run;   // grow the size until one transfer takes more than 1.5 s, or the phase passes its time limit
+    var step=function(){if(id!==my())return Promise.reject('stop');if(i>=sizes.length||performance.now()-t0>lim)return Promise.resolve(speedPick(out));
+      var n=sizes[i];return fn(n).then(function(x){var v=speedMbps(x.b,x.ms);if(n>=1e5)out.push(v);var e=$(el);if(e)e.textContent=speedPick(out.length?out:[v]).toFixed(1);if(x.ms<1500||i===sizes.length-1)i++;return step()})};return step()};
+  $('#spGo').onclick=function(){
+    if(!nt){toast('Tap Mobile data or Wi-Fi first');return}
+    run++;var id=run,pings=[];$('#spGo').disabled=true;['#spD','#spU','#spP'].forEach(function(x){$(x).textContent='--'});$('#spM').textContent='Checking ping ...';
+    var pg=function(k){if(k>=5)return Promise.resolve();return get(0).then(function(x){pings.push(x.ms);return pg(k+1)})};
+    pg(0).then(function(){pings.sort(function(a,b){return a-b});var p=pings[Math.floor(pings.length/2)];$('#spP').textContent=Math.round(p);$('#spM').textContent='Testing download ...';
+      return phase(get,[1e5,1e6,5e6,1e7,2.5e7,2.5e7],'#spD',9000).then(function(d){$('#spD').textContent=d.toFixed(1);$('#spM').textContent='Testing upload ...';
+        return phase(put,[1e5,5e5,2e6,5e6,1e7],'#spU',8000).then(function(u){if(id!==my())return;$('#spU').textContent=u.toFixed(1);
+          $('#spM').innerHTML='<b>'+speedWord(d)+'</b> for '+(nt==='wifi'?'Wi-Fi':'mobile data')+'. '+(d>=25?'Good for HD video and video calls.':d>=5?'Fine for video calls and normal video.':d>=1?'OK for messages and browsing, slow for video.':'Very slow: messages may be late.');
+          hist=[{t:Date.now(),net:nt,dl:d,ul:u,ping:p}].concat(hist).slice(0,20);tlSet('speed',hist);paintH()})})})
+    .catch(function(e){if(id!==my())return;$('#spM').textContent=e==='stop'?'':'The test could not finish: no internet, or the test server could not be reached. Try again.'})
+    .then(function(){var b=$('#spGo');if(b&&id===my()){b.disabled=false;b.textContent='Test again'}})};
+  TOOLX=function(){run++};
+}
 var MTOOLS=[
   {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
   {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'📏',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
@@ -3898,6 +4035,7 @@ var MTOOLS=[
   {id:'count',n:'Count (camera)',c:'#d6336c',i:'\ud83d\udd22',go:countTool},
   {id:'metal',n:'Metal (magnetic)',c:'#495057',i:'\ud83e\uddf2',go:metalTool},
   {id:'steps',n:'Steps',c:'#1c7ed6',i:'\ud83d\udc63',go:stepTool},
+  {id:'speed',n:'Internet speed',c:'#0b7285',i:'\ud83d\udcf6',go:speedTool},
   {id:'ruler',n:'Ruler',c:'#f08c00',i:'\ud83d\udccf',go:rulerTool}
 ];
 function mtTiles(){
@@ -3989,7 +4127,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v44 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v45 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};

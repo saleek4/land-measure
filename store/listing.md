@@ -49,6 +49,7 @@ Everything below must stay true. If a feature changes, update the form.
 | Other user-generated content (saved plots, names, notes) | Yes, only if you sign in | No | App functionality (cloud backup and sync) | Yes | Stored in your account on Supabase (Mumbai). Photos are never uploaded. |
 
 Not collected: contacts, files, photos, device ids, ads data, health, financial info, browsing history.
+Daily steps (v45, Android, opt-in): "Physical activity" permission (ACTIVITY_RECOGNITION) + step sensor; steps per day stay in the app on the phone and are never sent, so under Google's rules this should count as processed on the device, not "collected" (re-check the current wording of "Health and fitness > Fitness info" when filling the form). The internet speed test sends test data to Cloudflare (speed.cloudflare.com), which sees the IP address; results stay on the phone.
 Security: data is encrypted in transit (HTTPS). Users can ask for deletion: in-app "Delete my account" and the web page `delete-account.html`.
 Notes to remember: map pictures come from Esri and place search from OpenStreetMap Nominatim, so those services see the map area or search words the user looks at, plus the usual network address. Re-check Google's wording on "service providers" when filling the form.
 

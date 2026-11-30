@@ -33,7 +33,7 @@ console.log('android-patch: permissions ok, versionCode ' + code + ', versionNam
 const ARV = process.env.ARCORE_VERSION || '1.50.0';
 const pkgDir = path.join(root, 'src', 'main', 'java', 'com', 'simplesolve', 'measureall');
 if (!fs.existsSync(pkgDir)) fail('java package folder not found: ' + pkgDir);
-['ArMeasureActivity.java', 'ArMeasurePlugin.java', 'SensorsPlugin.java', 'GnssPlugin.java'].forEach((f) => {
+['ArMeasureActivity.java', 'ArMeasurePlugin.java', 'SensorsPlugin.java', 'GnssPlugin.java', 'StepsPlugin.java', 'StepsWorker.java'].forEach((f) => {
   const s = path.join(__dirname, '..', 'android-src', f);
   if (!fs.existsSync(s)) fail('missing ' + s);
   fs.copyFileSync(s, path.join(pkgDir, f));
@@ -51,6 +51,7 @@ fs.writeFileSync(ma, [
   '        registerPlugin(ArMeasurePlugin.class);',
   '        registerPlugin(SensorsPlugin.class);',
   '        registerPlugin(GnssPlugin.class);',
+  '        registerPlugin(StepsPlugin.class);',
   '        super.onCreate(savedInstanceState);',
   '    }',
   '}',
@@ -100,3 +101,18 @@ if (g3.indexOf('com.android.billingclient:billing') < 0) {
   fs.writeFileSync(bg, g3);
 }
 console.log('android-patch: Play Billing ' + BILLV + ' + BILLING permission added');
+
+// Daily steps: hardware step counter read by a WorkManager job about every 15 minutes (StepsWorker).
+// ACTIVITY_RECOGNITION is the "Physical activity" runtime permission (Android 10+); the step sensor is optional.
+const WORKV = process.env.WORK_VERSION || '2.9.1';
+let m5 = fs.readFileSync(mf, 'utf8');
+const stAdd = [];
+if (m5.indexOf('android.permission.ACTIVITY_RECOGNITION') < 0) stAdd.push('<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />');
+if (m5.indexOf('android.hardware.sensor.stepcounter') < 0) stAdd.push('<uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />');
+if (stAdd.length) { m5 = m5.replace('</manifest>', '    ' + stAdd.join('\n    ') + '\n</manifest>'); fs.writeFileSync(mf, m5); }
+let g4 = fs.readFileSync(bg, 'utf8');
+if (g4.indexOf('androidx.work:work-runtime') < 0) {
+  g4 = g4.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'androidx.work:work-runtime:" + WORKV + "'");
+  fs.writeFileSync(bg, g4);
+}
+console.log('android-patch: daily steps added (WorkManager ' + WORKV + ')');
