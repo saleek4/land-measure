@@ -88,3 +88,9 @@ Owner is not a lawyer, neither is Claude: everything is a template; the lawyer-c
 - Next (free release): add internal testers, then Part E (`docs/play-console-answers.md` Data safety, content rating, reviewer notes, store/listing.md final), then closed test (12 testers, 14 days, needed for a new personal account before Production).
 - Later, when Pro is switched on: merchant account, subscription `pro` ("Measure All Pro", benefits without price or trial), Day base plan (prepaid, 1 day, INR 19), Month (prepaid, 1 month, INR 79), `pro_lifetime` (INR 499), license testers, RevenueCat vs direct Play Billing plugin (recommendation pending). Still open: the owner's decisions in 8 short Manglish lines, the lawyer-check list.
 - Queued feature: Qibla "correct direction" feedback (vibration + colour change) for v44.
+- **Owner's feature list (2026-11-30, not built yet)**:
+  1. Sketch: optional satellite-map background (draw on top of the map).
+  2. Compass Qibla: when the phone is turned to Qibla, the background turns green and the phone gives one short vibration (same as the queued item above).
+  3. Level: must work with the phone in portrait AND landscape.
+  4. Steps: with background permission, count steps automatically every day (approx. distance too); only walking steps, never bike / car; daily history with week and month charts. Needs native Android (step-counter sensor or Health Connect / Recording API, ACTIVITY_RECOGNITION permission); update privacy.html and the Data safety answers.
+  5. Data speed test: download and upload speed, shown separately for mobile data and Wi-Fi. Needs a test server (decide which; it sees the user's IP, so mention it in privacy.html); follow the toolNo rule when offline.
