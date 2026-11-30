@@ -3,7 +3,7 @@ const TH = require('./helpers'); const chromium = TH.chromium;
 const http = require('http'), fs = require('fs');
 const html = fs.readFileSync(TH.root + '/index.html', 'utf8');
 const m = html.match(/\/\/ <MATH>([\s\S]*?)\/\/ <\/MATH>/)[1];
-const f = new Function(m + ';return{pressDiff,compassHeading,compassName,tiltFlat,slopeInfo,heightFromTilts,soundDb,lightLabel}')();
+const f = new Function(m + ';return{pressDiff,compassHeading,compassName,qibla,tiltFlat,slopeInfo,heightFromTilts,soundDb,lightLabel}')();
 const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) process.exitCode = 1; };
 const n = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
 ok(n(f.compassHeading(0, 0, 0), 0), 'flat, alpha 0 = North');
@@ -11,6 +11,7 @@ ok(n(f.compassHeading(90, 0, 0), 270), 'flat, alpha 90 = West');
 ok(n(f.compassHeading(180, 0, 0), 180), 'flat, alpha 180 = South');
 ok(n(f.compassHeading(0, 90, 0), 0), 'upright, camera to North');
 ok(n(f.compassHeading(270, 90, 0), 90, 1e-6), 'upright, alpha 270 = camera to East');
+const ql=f.qibla(51.5074,-0.1278);ok(n(ql.b,118.99,0.6)&&n(ql.km,4790,60),'Qibla from London about 119 deg: '+ql.b.toFixed(1)+' '+ql.km.toFixed(0));ok(n(f.qibla(40.7128,-74.006).b,58.5,0.7),'Qibla from New York about 58 deg');ok(f.qibla(11.05,76.07).b>285&&f.qibla(11.05,76.07).b<305,'Qibla from Malappuram is about 295 (north-west)');
 ok(f.compassName(0) === 'N' && f.compassName(90) === 'E' && f.compassName(225) === 'SW' && f.compassName(359) === 'N', 'compass names');
 ok(n(f.tiltFlat(0, 0).total, 0) && n(f.tiltFlat(30, 0).total, 30, 1e-6), 'flat tilt total');
 ok(n(f.slopeInfo(45).pct, 100, 1e-6) && n(f.slopeInfo(0).pct, 0), 'slope % from degrees');
@@ -47,6 +48,13 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await page.click('#lvZ'); await page.evaluate(() => { for (const ty of ['deviceorientationabsolute', 'deviceorientation']) { const e = new Event(ty); e.alpha = 0; e.beta = 3; e.gamma = 0; window.dispatchEvent(e); } }); await page.waitForTimeout(200);
   ok(/0\.0/.test(await page.innerText('#lvN')), 'zero set makes it 0');
   await page.click('#lvX').catch(() => {}); await page.click('#tlX');
+  // Qibla marker on the compass (fake location)
+  await page.evaluate(() => { const x = document.querySelector('#tlX'); if (x) x.click(); }); await page.waitForTimeout(500);
+  await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: 11.05, longitude: 76.07 } }); });
+  await page.click('button[data-mt=compass]'); await page.waitForTimeout(300);
+  await page.click('#cpQb'); await page.waitForTimeout(200);
+  ok(/Qibla \d+/.test(await page.innerText('#cpQt')) && (await page.getAttribute('#cpQ', 'transform')).startsWith('rotate('), 'compass shows the Qibla direction and green dot');
+  await page.click('#tlX'); await page.waitForTimeout(300);
   // no motion sensor at all: message after timeout
   await page.click('button[data-mt=compass]'); await page.waitForTimeout(3000);
   ok(/not available/.test(await page.innerText('#sheet')), 'no sensor data: compass says not available');
