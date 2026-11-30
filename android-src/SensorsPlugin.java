@@ -15,7 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Air pressure (barometer) and light sensor for the web code: Sensors.has / start / stop, event "reading". */
+/** Air pressure (barometer), light and magnetic field sensor for the web code: Sensors.has / start / stop, event "reading". */
 @CapacitorPlugin(name = "Sensors")
 public class SensorsPlugin extends Plugin {
     private final Map<String, SensorEventListener> active = new HashMap<>();
@@ -23,6 +23,7 @@ public class SensorsPlugin extends Plugin {
     private int typeOf(String name) {
         if ("pressure".equals(name)) return Sensor.TYPE_PRESSURE;
         if ("light".equals(name)) return Sensor.TYPE_LIGHT;
+        if ("magnet".equals(name)) return Sensor.TYPE_MAGNETIC_FIELD;
         return -1;
     }
 
@@ -51,7 +52,7 @@ public class SensorsPlugin extends Plugin {
             public void onSensorChanged(SensorEvent e) {
                 JSObject o = new JSObject();
                 o.put("name", name);
-                o.put("value", e.values[0]);
+                o.put("value", "magnet".equals(name) ? Math.sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]) : e.values[0]);
                 notifyListeners("reading", o);
             }
             public void onAccuracyChanged(Sensor sensor, int accuracy) {}
