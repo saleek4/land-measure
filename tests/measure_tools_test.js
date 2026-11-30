@@ -53,6 +53,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   // native Android with a fake Sensors plugin
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await c2.addInitScript(() => { window.__sl = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { App: { addListener: () => Promise.resolve({ remove() {} }) },
+    Gnss: { start: () => Promise.resolve(), stop: () => Promise.resolve(), addListener: (n, f) => { window.__gl = f; return Promise.resolve({ remove() {} }); } },
     Sensors: { has: (o) => Promise.resolve({ ok: o.name !== 'light' }), start: (o) => { window.__started = (window.__started || []).concat(o.name); return Promise.resolve(); }, stop: (o) => { window.__stopped = (window.__stopped || []).concat(o.name); return Promise.resolve(); },
       addListener: (n, f) => { window.__sl.push(f); return Promise.resolve({ remove() { window.__removed = (window.__removed || 0) + 1; } }); } } } }; });
   const p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
@@ -74,6 +75,14 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await p2.click('#brG'); await p2.waitForTimeout(800);
   const gt = await p2.innerText('#brM'); const gv = parseFloat((gt.match(/Height now: (-?\d+\.\d+) m/) || [])[1]);
   ok(Math.abs(gv - 50.5) < 1, 'GPS average gives about 50.5 m start: ' + gt);
+  // GPS chip: dual-frequency detection (fake Gnss plugin)
+  await p2.click('#tlX'); await p2.waitForTimeout(100);
+  await p2.evaluate(() => { navigator.geolocation.watchPosition = () => 1; navigator.geolocation.clearWatch = () => {}; });
+  await p2.click('button[data-mt=gps]'); await p2.waitForTimeout(300);
+  await p2.evaluate(() => window.__gl({ total: 30, used: 18, l1: 25, l5: 9, l5used: 7, known: 30 })); await p2.waitForTimeout(100);
+  ok(/Dual-frequency/.test(await p2.innerText('#gsG')) && /9 satellites on L5/.test(await p2.innerText('#gsG')), 'GPS chip says dual-frequency with L5 count');
+  await p2.evaluate(() => window.__gl({ total: 30, used: 18, l1: 25, l5: 0, l5used: 0, known: 30 })); await p2.waitForTimeout(100);
+  ok(/Single-frequency/.test(await p2.innerText('#gsG')), 'GPS chip says single-frequency when no L5');
   await p2.click('#tlX'); await p2.waitForTimeout(100);
   ok((await p2.evaluate(() => window.__stopped || [])).includes('pressure') && (await p2.evaluate(() => window.__removed || 0)) >= 1, 'closing the barometer stops the sensor');
   await p2.click('button[data-mt=light]'); await p2.waitForTimeout(300);

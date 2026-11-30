@@ -803,6 +803,11 @@ function soundDb(rms){return rms>1e-9?20*Math.log10(rms):-180}
 function pressDiff(p0,p){return 44330*(Math.pow(p0/1013.25,0.19029)-Math.pow(p/1013.25,0.19029))}
 function altMean(a){var sw=0,sa=0,i;for(i=0;i<a.length;i++){var w=1/Math.pow(Math.max(a[i].acc||10,2),2);sw+=w;sa+=w*a[i].a}
   return sw>0?{v:sa/sw,err:Math.max(Math.sqrt(1/sw),3)}:null}
+function gnssLevel(st){
+  if(!st||!st.total)return{k:'wait',t:'Looking for satellites ...'};
+  if(!st.known)return{k:'unk',t:'This phone does not tell which GPS frequencies it uses (Android 8 or newer needed). Expect 2 to 5 m.'};
+  if(st.l5>0)return{k:'dual',t:'Dual-frequency GPS (L1 + L5): '+st.l5+' satellites on L5'+(st.l5used?' ('+st.l5used+' used)':'')+'. In open sky about 1 to 3 m is realistic, sometimes better with averaging. Not survey grade.'};
+  return{k:'single',t:'Single-frequency GPS (L1 only so far, '+st.l1+' satellites). Expect 2 to 5 m. L5 may appear after some seconds in open sky.'}}
 function lightLabel(l){return l<1?'Dark':l<50?'Dim':l<500?'Indoor':l<10000?'Bright':'Daylight / sun'}
 // </MATH>
 
@@ -3658,8 +3663,13 @@ function lightTool(){
 }
 function gpsTool(){
   if(!navigator.geolocation)return toolNo('Speed &amp; altitude','no GPS access in this browser');
-  toolShell('Speed &amp; altitude (GPS)','<div style="text-align:center"><div id="gsN" style="font-size:44px;font-weight:700">--</div><div id="gsM" class="mut small">Waiting for GPS ... walk or move.</div></div><div id="gsT" class="small" style="margin-top:8px"></div><div class="mut small" style="margin-top:8px">Speed is good when moving. GPS height is often off by 10 to 20 m. A barometer would be better for height differences (needs the Android app).</div>');
+  toolShell('Speed &amp; altitude (GPS)','<div style="text-align:center"><div id="gsN" style="font-size:44px;font-weight:700">--</div><div id="gsM" class="mut small">Waiting for GPS ... walk or move.</div></div><div id="gsT" class="small" style="margin-top:8px"></div><div class="mut small" style="margin-top:8px">Speed is good when moving. GPS height is often off by 10 to 20 m. A barometer would be better for height differences (needs the Android app). In the Android app this page also shows whether the phone tracks L5 (dual-frequency).</div>');
   var mx=0,dist=0,lp=null;
+  var P0=capP();
+  if(P0&&P0.Gnss){var gh=null,sh=document.createElement('div');sh.id='gsG';sh.className='small';sh.style.marginTop='8px';sh.textContent='GPS chip: checking ...';var tt=$('#gsT');if(tt&&tt.parentNode)tt.parentNode.insertBefore(sh,tt.nextSibling);
+    P0.Gnss.addListener('status',function(e){var g=$('#gsG');if(g)g.innerHTML='<b>GPS chip:</b> '+gnssLevel(e).t}).then(function(x){gh=x});
+    P0.Gnss.start().catch(function(){var g=$('#gsG');if(g)g.textContent='GPS chip: location permission needed'});
+    var pv=TOOLX;TOOLX=function(){if(pv)pv();if(gh&&gh.remove)gh.remove();try{P0.Gnss.stop()}catch(e){}}}
   var id=navigator.geolocation.watchPosition(function(p){var c=p.coords,v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null;
     if(v!=null)mx=Math.max(mx,v);
     if(lp&&c.accuracy<25){var kx=111320*Math.cos(c.latitude*Math.PI/180),d2=Math.hypot((c.longitude-lp.lon)*kx,(c.latitude-lp.lat)*110574);if(d2>2)dist+=d2}
@@ -3667,7 +3677,7 @@ function gpsTool(){
     var e=$('#gsN');if(!e)return;e.textContent=v==null?'-- km/h':v.toFixed(1)+' km/h';$('#gsM').textContent='GPS ±'+Math.round(c.accuracy)+' m';
     $('#gsT').innerHTML='Max '+mx.toFixed(1)+' km/h &middot; Moved '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+'<br>Height '+(c.altitude!=null?Math.round(c.altitude)+' m'+(c.altitudeAccuracy?' ±'+Math.round(c.altitudeAccuracy):''):'not given by this phone')+' &middot; Heading '+(c.heading!=null&&!isNaN(c.heading)?Math.round(c.heading)+'°':'--');
   },function(err){toolNo('Speed & altitude',err.code===1?'location permission was not given':'no GPS fix')},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
-  TOOLX=function(){navigator.geolocation.clearWatch(id)};
+  var pv2=TOOLX;TOOLX=function(){if(pv2)pv2();navigator.geolocation.clearWatch(id)};
 }
 var MTOOLS=[
   {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
@@ -3769,7 +3779,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v39 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v40 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};

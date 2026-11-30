@@ -33,7 +33,7 @@ console.log('android-patch: permissions ok, versionCode ' + code + ', versionNam
 const ARV = process.env.ARCORE_VERSION || '1.50.0';
 const pkgDir = path.join(root, 'src', 'main', 'java', 'com', 'saleek', 'alavu');
 if (!fs.existsSync(pkgDir)) fail('java package folder not found: ' + pkgDir);
-['ArMeasureActivity.java', 'ArMeasurePlugin.java', 'SensorsPlugin.java'].forEach((f) => {
+['ArMeasureActivity.java', 'ArMeasurePlugin.java', 'SensorsPlugin.java', 'GnssPlugin.java'].forEach((f) => {
   const s = path.join(__dirname, '..', 'android-src', f);
   if (!fs.existsSync(s)) fail('missing ' + s);
   fs.copyFileSync(s, path.join(pkgDir, f));
@@ -50,6 +50,7 @@ fs.writeFileSync(ma, [
   '    public void onCreate(Bundle savedInstanceState) {',
   '        registerPlugin(ArMeasurePlugin.class);',
   '        registerPlugin(SensorsPlugin.class);',
+  '        registerPlugin(GnssPlugin.class);',
   '        super.onCreate(savedInstanceState);',
   '    }',
   '}',
