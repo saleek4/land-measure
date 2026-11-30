@@ -1,5 +1,5 @@
 {
-  "appId": "com.saleek.alavu",
+  "appId": "com.simplesolve.measureall",
   "appName": "Measure All",
   "webDir": "www",
   "server": { "androidScheme": "https" },

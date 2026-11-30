@@ -31,7 +31,7 @@ console.log('android-patch: permissions ok, versionCode ' + code + ', versionNam
 
 // ---------- AR measure (ARCore): copy plugin sources, register them, add permission / activity / dependency ----------
 const ARV = process.env.ARCORE_VERSION || '1.50.0';
-const pkgDir = path.join(root, 'src', 'main', 'java', 'com', 'saleek', 'alavu');
+const pkgDir = path.join(root, 'src', 'main', 'java', 'com', 'simplesolve', 'measureall');
 if (!fs.existsSync(pkgDir)) fail('java package folder not found: ' + pkgDir);
 ['ArMeasureActivity.java', 'ArMeasurePlugin.java', 'SensorsPlugin.java', 'GnssPlugin.java'].forEach((f) => {
   const s = path.join(__dirname, '..', 'android-src', f);
@@ -40,7 +40,7 @@ if (!fs.existsSync(pkgDir)) fail('java package folder not found: ' + pkgDir);
 });
 const ma = path.join(pkgDir, 'MainActivity.java');
 fs.writeFileSync(ma, [
-  'package com.saleek.alavu;',
+  'package com.simplesolve.measureall;',
   '',
   'import android.os.Bundle;',
   'import com.getcapacitor.BridgeActivity;',

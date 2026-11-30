@@ -1,6 +1,6 @@
 # Measure All: Google Play listing (English only)
 
-Package id (proposal): `com.saleek.alavu`. Category: Tools (or Maps & Navigation). Free to install, contains in-app purchases (Pro), no ads.
+Package id (proposal): `com.simplesolve.measureall`. Category: Tools (or Maps & Navigation). Free to install, contains in-app purchases (Pro), no ads.
 
 ## App name (max 30)
 Measure All: Area, Compass and Tools

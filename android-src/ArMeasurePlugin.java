@@ -1,4 +1,4 @@
-package com.saleek.alavu;
+package com.simplesolve.measureall;
 
 import android.app.Activity;
 import android.content.Intent;
