@@ -3,7 +3,7 @@ const TH = require('./helpers'); const chromium = TH.chromium;
 const http = require('http'), fs = require('fs');
 const html = fs.readFileSync(TH.root + '/index.html', 'utf8');
 const m = html.match(/\/\/ <MATH>([\s\S]*?)\/\/ <\/MATH>/)[1];
-const f = new Function(m + ';return{compassHeading,compassName,tiltFlat,slopeInfo,heightFromTilts,soundDb,lightLabel}')();
+const f = new Function(m + ';return{pressDiff,compassHeading,compassName,tiltFlat,slopeInfo,heightFromTilts,soundDb,lightLabel}')();
 const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) process.exitCode = 1; };
 const n = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
 ok(n(f.compassHeading(0, 0, 0), 0), 'flat, alpha 0 = North');
@@ -18,6 +18,7 @@ const h = f.heightFromTilts(20, 30, -5); ok(n(h.h, 20 * (Math.tan(Math.PI / 6) +
 ok(n(f.heightFromTilts(10, 45, 0).h, 10, 1e-9), 'tree: 45 deg at 10 m = 10 m');
 ok(n(f.soundDb(1), 0) && n(f.soundDb(0.1), -20), 'dB from rms');
 ok(f.lightLabel(0) === 'Dark' && f.lightLabel(20000) === 'Daylight / sun', 'light labels');
+ok(n(f.pressDiff(1013.25, 1013.25), 0) && Math.abs(f.pressDiff(1013.25, 1012.25) - 8.3) < 0.3, 'pressure: 1 hPa drop is about 8.3 m higher');
 const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(8820);
 (async () => {
   const b = await chromium.launch(TH.launchOpts());
@@ -49,6 +50,24 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   // no motion sensor at all: message after timeout
   await page.click('button[data-mt=compass]'); await page.waitForTimeout(3000);
   ok(/not available/.test(await page.innerText('#sheet')), 'no sensor data: compass says not available');
+  // native Android with a fake Sensors plugin
+  const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await c2.addInitScript(() => { window.__sl = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { App: { addListener: () => Promise.resolve({ remove() {} }) },
+    Sensors: { has: (o) => Promise.resolve({ ok: o.name !== 'light' }), start: (o) => { window.__started = (window.__started || []).concat(o.name); return Promise.resolve(); }, stop: (o) => { window.__stopped = (window.__stopped || []).concat(o.name); return Promise.resolve(); },
+      addListener: (n, f) => { window.__sl.push(f); return Promise.resolve({ remove() { window.__removed = (window.__removed || 0) + 1; } }); } } } }; });
+  const p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
+  await p2.goto('http://localhost:8820/'); await p2.waitForTimeout(500);
+  await p2.click('button[data-mt=baro]'); await p2.waitForTimeout(300);
+  await p2.evaluate(() => window.__sl.forEach(f => f({ name: 'pressure', value: 1000.00 }))); await p2.waitForTimeout(100);
+  await p2.click('#brZ');
+  await p2.evaluate(() => { for (let i = 0; i < 40; i++) window.__sl.forEach(f => f({ name: 'pressure', value: 999.0 })); }); await p2.waitForTimeout(100);
+  const bt = await p2.innerText('#brM'); const bv = parseFloat((bt.match(/(-?\d+\.\d+) m/) || [])[1]);
+  ok(Math.abs(bv - 8.4) < 0.6, 'barometer shows about 8.4 m after a 1 hPa drop: ' + bt);
+  await p2.click('#tlX'); await p2.waitForTimeout(100);
+  ok((await p2.evaluate(() => window.__stopped || [])).includes('pressure') && (await p2.evaluate(() => window.__removed || 0)) >= 1, 'closing the barometer stops the sensor');
+  await p2.click('button[data-mt=light]'); await p2.waitForTimeout(300);
+  ok(/no light sensor/.test(await p2.innerText('#sheet')) && /Phone:/.test(await p2.innerText('#sheet')), 'phone without a light sensor says so');
+  ok(e2.length === 0, 'no page errors (native)');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close(); srv.close();
 })();

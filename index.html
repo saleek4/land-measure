@@ -800,6 +800,7 @@ function slopeInfo(deg){var r=Math.PI/180,a=Math.abs(deg),t=Math.tan(a*r);return
 function heightFromTilts(d,upDeg,baseDeg){var r=Math.PI/180,tu=Math.tan(upDeg*r),tb=Math.tan(baseDeg*r),h=d*(tu-tb);
   var su=1+tu*tu,sb=1+tb*tb,e=d*(su+sb)*(1*r)/Math.SQRT2;return{h:h,err:e}}
 function soundDb(rms){return rms>1e-9?20*Math.log10(rms):-180}
+function pressDiff(p0,p){return 44330*(Math.pow(p0/1013.25,0.19029)-Math.pow(p/1013.25,0.19029))}
 function lightLabel(l){return l<1?'Dark':l<50?'Dim':l<500?'Indoor':l<10000?'Bright':'Daylight / sun'}
 // </MATH>
 
@@ -3606,7 +3607,28 @@ function soundTool(){
       mx=Math.max(mx,db);sum+=db;n++;var e=$('#snN');if(!e)return;e.textContent=Math.round(db)+' dB';$('#snM').textContent='Average '+Math.round(sum/n)+' dB · Max '+Math.round(mx)+' dB';raf=requestAnimationFrame(tick)};tick();
   }).catch(function(){toolNo('Sound level','microphone permission was not given')});
 }
+function natSensor(name,cb,fail){
+  var P=capP();if(!(P&&P.Sensors))return false;
+  P.Sensors.has({name:name}).then(function(r){
+    if(!r||!r.ok){fail();return}
+    var h=null;P.Sensors.addListener('reading',function(e){if(e&&e.name===name)cb(+e.value)}).then(function(x){h=x});
+    P.Sensors.start({name:name}).catch(function(){fail()});
+    var prev=TOOLX;TOOLX=function(){if(prev)prev();if(h&&h.remove)h.remove();try{P.Sensors.stop({name:name})}catch(e){}};
+  },function(){fail()});
+  return true;
+}
+function baroTool(){
+  toolShell('Air pressure &amp; height difference','<div style="text-align:center"><div id="brN" style="font-size:40px;font-weight:700">--</div><div id="brM" class="mut"></div></div><div class="row" style="margin-top:10px"><button id="brZ">Set zero here</button></div><div class="mut small" style="margin-top:8px">Put the phone at the first spot and tap Set zero. Then carry it to the other spot: the height difference shows. Good to a few tens of cm over short times. Weather changes drift it, so measure quickly.</div>');
+  var p0=null,pl=null,sm=null;
+  $('#brZ').onclick=function(){if(pl!=null){p0=pl;toast('Zero set')}};
+  var ok=natSensor('pressure',function(v){pl=sm==null?v:sm*0.8+v*0.2;sm=pl;var e=$('#brN');if(!e)return;e.textContent=pl.toFixed(2)+' hPa';
+    $('#brM').innerHTML=p0==null?'Tap Set zero to start':'Height from zero: <b>'+pressDiff(p0,pl).toFixed(2)+' m</b>'},function(){toolNo('Barometer','this phone has no air pressure sensor')});
+  if(!ok)toolNo('Barometer (air pressure, height difference)','the web app cannot read the pressure sensor','The Android app can, on phones that have the sensor.');
+}
 function lightTool(){
+  if(capP()&&capP().Sensors){
+    toolShell('Light meter','<div style="text-align:center"><div id="ltN" style="font-size:44px;font-weight:700">--</div><div id="ltM" class="mut"></div></div><div class="mut small" style="margin-top:8px">Phone light sensors are rough. Use it to compare places, not for exact lux.</div>');
+    natSensor('light',function(v){var e=$('#ltN');if(e){e.textContent=Math.round(v)+' lux';$('#ltM').textContent=lightLabel(v)}},function(){toolNo('Light meter','this phone has no light sensor')});return}
   var S=window.AmbientLightSensor;
   if(!S)return toolNo('Light meter','this phone / browser does not give the light sensor to apps',capP()?'The Android app can get it in a later version.':'');
   var sn;try{sn=new S({frequency:4})}catch(e){return toolNo('Light meter','light sensor is blocked ('+(e.name||'error')+')')}
@@ -3638,7 +3660,7 @@ var MTOOLS=[
   {id:'gps',n:'Speed & altitude',c:'#0dd0b8',i:'🏎️',go:gpsTool},
   {id:'sound',n:'Sound (dB)',c:'#eea23b',i:'🔊',go:soundTool},
   {id:'light',n:'Light (lux)',c:'#e6c000',i:'💡',go:lightTool},
-  {id:'baro',n:'Air pressure',c:'#4058ff',i:'💨',go:function(){var P=capP();if(P&&P.Barometer)toast('Barometer');else toolNo('Barometer (air pressure, height difference)','the web app cannot read the pressure sensor',capP()?'Coming in the Android app (needs a phone with a pressure sensor).':'The Android app will read it.')}}
+  {id:'baro',n:'Air pressure',c:'#4058ff',i:'\ud83d\udca8',go:baroTool}
 ];
 function mtTiles(){
   return'<div class="cvg">'+MTOOLS.map(function(t){return'<button class="cvt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+' style="--c:'+t.c+'"><span class="cvi">'+t.i+'</span><span class="cvn">'+t.n+'</span></button>'}).join('')+'</div>';
@@ -3728,7 +3750,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v37 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v38 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
