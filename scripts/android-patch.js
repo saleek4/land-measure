@@ -85,3 +85,18 @@ if (/<application[^>]*android:allowBackup="false"/.test(m3)) m3 = m3.replace(/(<
 else if (!/<application[^>]*android:allowBackup=/.test(m3)) m3 = m3.replace('<application', '<application android:allowBackup="true"');
 fs.writeFileSync(mf, m3);
 console.log('android-patch: allowBackup on');
+
+// Google Play Billing: Play Console lets you create subscriptions / in-app products only after a build with the
+// BILLING permission is uploaded. The library adds that permission; the explicit line keeps it even if the library is removed.
+const BILLV = process.env.BILLING_VERSION || '8.0.0';
+let m4 = fs.readFileSync(mf, 'utf8');
+if (m4.indexOf('com.android.vending.BILLING') < 0) {
+  m4 = m4.replace('</manifest>', '    <uses-permission android:name="com.android.vending.BILLING" />\n</manifest>');
+  fs.writeFileSync(mf, m4);
+}
+let g3 = fs.readFileSync(bg, 'utf8');
+if (g3.indexOf('com.android.billingclient:billing') < 0) {
+  g3 = g3.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'com.android.billingclient:billing:" + BILLV + "'");
+  fs.writeFileSync(bg, g3);
+}
+console.log('android-patch: Play Billing ' + BILLV + ' + BILLING permission added');
