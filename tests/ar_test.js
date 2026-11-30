@@ -30,11 +30,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
     if (await page.$('#skStart')) { await page.click('#skStart'); await page.waitForTimeout(200); }
   };
   const N = await mk(true), page = N.page;
+  ok(await page.isVisible('#bArHome'), 'Home shows the AR camera measure button (Android app)');
+  await page.click('#bArHome'); await page.waitForTimeout(300);
+  ok(/12\.35 m/.test(await page.innerText('#sheet')) && /40\.5/.test(await page.innerText('#sheet')), 'Home AR shows 12.35 m and 40.5 ft');
+  await page.click('#arConv'); await page.waitForTimeout(200);
+  ok(await page.inputValue('#cvV') === '12.35', 'Converter opens with the AR length'); await page.click('#cvOk');
   await draw(page);
   ok(await page.isVisible('#skAr'), 'AR button shows in the Android app');
   await page.click('#skAr'); await page.waitForTimeout(300);
   ok(await page.inputValue('#skIn') === '12.35', 'AR length 12.3456 m fills the box as 12.35');
-  ok(await page.evaluate(() => window.__ar) === 1, 'plugin called once');
+  ok(await page.evaluate(() => window.__ar) === 2, 'plugin called twice (Home + sketch)');
   await page.selectOption('#skU', { value: 'ft' }); await page.waitForTimeout(200);
   await page.click('#skAr'); await page.waitForTimeout(300);
   ok(await page.inputValue('#skIn') === '40.5', 'in feet it fills 40.5 ft');
@@ -42,7 +47,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await page.fill('#skIn', '7'); await page.click('#skAr'); await page.waitForTimeout(300);
   ok(await page.inputValue('#skIn') === '7', 'cancelled AR keeps the typed value');
   ok(N.errs.length === 0, 'no page errors (native)');
-  const W = await mk(false); await draw(W.page);
+  const W = await mk(false); ok(!(await W.page.isVisible('#bArHome')), 'no Home AR button in the browser'); await draw(W.page);
   ok(!(await W.page.isVisible('#skAr')), 'no AR button in the browser / iPhone app');
   ok(W.errs.length === 0, 'no page errors (web)');
   await b.close(); srv.close();

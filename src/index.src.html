@@ -3246,9 +3246,9 @@ function renderMeasure(){
     var hplRow=function(p){return'<button class="hpl" data-id="'+p.id+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.place||'No place')+' · '+fdate(p.ts)+'</small></span><span class="hpa">'+fa(p.area,u0)+' <small>'+UNIT[u0].l+'</small></span></button>'};
     h='<div class="card hero"><div class="hl">Measure a plot</div><div class="mut">Walk it with GPS, mark it on the satellite map, or use a paper plan.</div><button class="pri big" id="bNewPlot">&#65291; Measure a new plot</button></div>'
       +backupCard()
+      +'<div class="card"><b>Tools</b> <span class="mut small">converters &amp; camera measure</span>'+(arOk()?'<div class="row" style="margin-top:8px"><button id="bArHome" class="pri">&#128247; Measure a distance with the camera (AR)</button></div>':'')+'<div class="kchips" style="margin:10px 0 0"><button id="bConv">Land</button>'+Object.keys(CONVCAT).map(function(c){return'<button data-cv="'+c+'">'+CONVCAT[c].t+'</button>'}).join('')+'</div></div>'
       +'<div class="card hs"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'
-      +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>'
-      +'<div class="card"><b>Converters</b> <span class="mut small">land, distance, angle, water, electricity, temperature &hellip;</span><div class="kchips" style="margin:8px 0 0"><button id="bConv">Land</button>'+Object.keys(CONVCAT).map(function(c){return'<button data-cv="'+c+'">'+CONVCAT[c].t+'</button>'}).join('')+'</div></div>';
+      +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>';
   }else{
     // ---- a plot in progress: how it is going, then the result and what to do next
     var wayName={gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way];
@@ -3336,6 +3336,7 @@ function renderMeasure(){
   if(q('#bSave'))q('#bSave').onclick=savePlot;
   if(q('#bToMap'))q('#bToMap').onclick=function(){M.refit=true;S.tab='map';render()};
   if(q('#bConv'))q('#bConv').onclick=function(){convSheet('land')};
+  if(q('#bArHome'))q('#bArHome').onclick=arHomeSheet;
   document.querySelectorAll('button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
   if(q('#bTape'))q('#bTape').onclick=function(){tapeSheet()};
   if(q('#bField'))q('#bField').onclick=fpSheet;
@@ -3496,6 +3497,17 @@ function renderDetail(p){
   };
 }
 
+function arHomeSheet(){
+  arRun(function(m){
+    var ft=m*FT;
+    sheet('<h3>Camera measure</h3><div style="font-size:30px;font-weight:700;margin:8px 0">'+(Math.round(m*100)/100)+' m</div><div class="mut">'+(Math.round(ft*100)/100)+' ft &middot; '+(Math.round(m*10000)/100)+' cm</div>'
+      +'<div class="mut small" style="margin:8px 0">Best within about 5 m. For long sides use a tape.</div>'
+      +'<div class="row"><button id="arAgain" class="pri">Measure again</button><button id="arConv">Converter</button></div><div class="row" style="margin-top:8px"><button id="arOk">Close</button></div>');
+    $('#arAgain').onclick=function(){closeSheet();arHomeSheet()};
+    $('#arOk').onclick=closeSheet;
+    $('#arConv').onclick=function(){CONV.o.length={v:String(Math.round(m*100)/100),u:'m'};convSheet('length')};
+  });
+}
 var CONV={v:'1',u:'cent',c:'land',o:{}};
 function convChips(cur){return'<div class="kchips" id="cvCat">'+['land'].concat(Object.keys(CONVCAT)).filter(function(c){return c!=='elec'||true}).map(function(c){return'<button data-c="'+c+'"'+(c===cur?' class="on"':'')+'>'+(c==='land'?'Land':CONVCAT[c].t)+'</button>'}).join('')+'</div>'}
 function convSheet(cat){
@@ -3566,7 +3578,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Land Alavu</h2><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Land Alavu</h2><div class="mut small">App version v35 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
