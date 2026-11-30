@@ -2470,7 +2470,7 @@ function skLoad(){
   skClean();SK.mode=SK.closed?'len':'draw';skBgLoad();
 }
 function skSnap(){return JSON.stringify({p:SK.pts,c:SK.closed,r:SK.cr})}
-function skPut(j){var o=JSON.parse(j);SK.pts=o.p;SK.closed=o.c;SK.cr=o.r;SK.sel=null;SK.pend=-1}
+function skPut(j){var o=JSON.parse(j);SK.pts=o.p;SK.closed=o.c;SK.cr=o.r;SK.sel=null;SK.pend=-1;SK.pc=null}
 function skPush(){SK.un.push(skSnap());if(SK.un.length>120)SK.un.shift();SK.re=[]}
 function skAfter(){skClean();skStore();skRender()}
 function skUndo(){if(!SK.un.length)return;SK.re.push(skSnap());skPut(SK.un.pop());if(!SK.closed)SK.mode='draw';skAfter()}
@@ -2642,7 +2642,11 @@ function skSketchSvg(){
   for(i=0;i<n;i++)g+=skCorner(Q[i].x,Q[i].y,i,SK.sel&&SK.sel.t==='p'&&SK.sel.i===i,SK.pend===i);
   if(SK.closed&&SK.mode==='cross'&&SK.pend>=0){var pr=skPartners(SK.pend);for(i=0;i<n;i++)if(pr[i])g+='<circle class="skr" cx="'+Q[i].x.toFixed(1)+'" cy="'+Q[i].y.toFixed(1)+'" r="22" fill="none" stroke="var(--bad)" stroke-width="3.5"/>'}
   if(!SK.closed&&n>=3&&SK.mode==='draw')g+='<circle cx="'+Q[0].x.toFixed(1)+'" cy="'+Q[0].y.toFixed(1)+'" r="21" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 4"/>';
-  if(!n)g+='<text x="'+SKW/2+'" y="'+SKH/2+'" text-anchor="middle" font-size="16" fill="var(--mut)">Tap here to put corner 1</text>';
+  if(!n)g+='<text x="'+SKW/2+'" y="'+SKH/2+'" text-anchor="middle" font-size="16" fill="var(--mut)">'+(plOn()?'Touch here. The crosshair shows above your finger.':'Tap here to put corner 1')+'</text>';
+  if(SK.pc&&plOn()){var c=skS(SK.pc.x,SK.pc.y,v),cx=c.x.toFixed(1),cy=c.y.toFixed(1);
+    g+='<g pointer-events="none"><circle cx="'+cx+'" cy="'+cy+'" r="15" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="var(--acc)"/>'
+      +skLine({x:c.x-30,y:c.y},{x:c.x-9,y:c.y},'var(--acc)',2.5)+skLine({x:c.x+9,y:c.y},{x:c.x+30,y:c.y},'var(--acc)',2.5)
+      +skLine({x:c.x,y:c.y-30},{x:c.x,y:c.y-9},'var(--acc)',2.5)+skLine({x:c.x,y:c.y+9},{x:c.x,y:c.y+30},'var(--acc)',2.5)+'</g>'}
   return g;
 }
 function skResSvg(r){
@@ -2681,13 +2685,13 @@ function skPanel(){
   var n=SK.pts.length,m=SK.mode,h='',r=SK.res,it=SK.sel;
   if(m==='draw'){
     h+='<div class="skt">'+(SK.closed?'The shape is closed. Use <b>Sides</b> to type the lengths, or <b>Move</b> to change the drawing.':!n?'<b>Step 1.</b> Tap the corners one by one round the plot, like on your paper sketch. <span class="mut">Pinch to zoom, drag empty space to move.</span>':n<3?'Corner '+n+' placed. Tap the next corner.':'Corner '+n+' placed. Keep tapping round the plot. When done, tap <b>corner 1</b> again or press Close shape.')+'</div>';
-    if(!SK.closed)h+='<div class="row"><button class="pri" id="skCl"'+(n>=3?'':' disabled')+'>Close shape</button></div>';
+    if(!SK.closed)h+='<div class="row"><button class="pri" id="skCl"'+(n>=3?'':' disabled')+'>Close shape</button>'+skPlBtn()+'</div>'+skPlHTML();
     if(!n)h+='<div class="row" style="margin-top:6px"><button id="skPh">📷 Start from a photo of the plan</button></div>';
   }else if(m==='len'){
     if(it&&(it.t==='s'||it.t==='c'))h+=skInHTML(it,'<button id="skNext" class="pri">Next ▶</button>')+skEstHTML(it)+'<div class="row" style="margin-top:6px"><button id="skPrev">◀ Back</button>'+(it.t==='c'?'<button id="skRm" class="danger">Remove cross</button>':'')+'</div>';
     else h+='<div class="skt"><b>Step 2.</b> Tap a side or a cross on the drawing to type its length. Or press Start.</div><div class="row"><button class="pri" id="skStart">Start with side 1</button></div>';
   }else if(m==='move'){
-    if(it&&it.t==='p')h+='<div class="skt"><b>Corner '+(it.i+1)+'</b> selected. Drag it to move.</div><div class="row"><button id="skOne"'+(it.i?'':' disabled')+'>Make it corner 1</button><button id="skDel" class="danger">Delete this corner</button></div>';
+    if(it&&it.t==='p')h+='<div class="skt"><b>Corner '+(it.i+1)+'</b> selected. '+(SK.pl?'Touch anywhere to aim.':'Drag it to move.')+' '+skPlBtn()+'</div><div class="row"><button id="skOne"'+(it.i?'':' disabled')+'>Make it corner 1</button><button id="skDel" class="danger">Delete this corner</button></div>'+skPlHTML();
     else h+='<div class="skt">Drag a corner to move it. Tap on a side to add a new corner there. Tap a corner to select it. Pinch to zoom for small sides.</div>';
   }else if(m==='cross'){
     var need=Math.max(0,n-3);
@@ -2707,6 +2711,10 @@ function skPanel(){
   var q=function(s){return $(s)};
   if(q('#skCl'))q('#skCl').onclick=skCloseShape;
   if(q('#skPh'))q('#skPh').onclick=skPhotoSheet;
+  if(q('#skPl'))q('#skPl').onclick=function(){SK.pl=!SK.pl;SK.pc=null;tlSet('skpl',SK.pl);skPanel();skPaint()};
+  if(q('#skPlX'))q('#skPlX').onclick=function(){SK.pc=null;skPanel();skPaint()};
+  if(q('#skPlAdd'))q('#skPlAdd').onclick=skPlAdd;
+  if(q('#skPlMv'))q('#skPlMv').onclick=skPlMove;
   if(q('#skOne'))q('#skOne').onclick=function(){if(!SK.sel||SK.sel.t!=='p')return;var i=SK.sel.i;skPush();SK.pts=SK.pts.slice(i).concat(SK.pts.slice(0,i));SK.sel={t:'p',i:0};skAfter()};
   if(q('#skEst'))q('#skEst').onclick=skEstimate;
   if(q('#skAr'))q('#skAr').onclick=function(){var it=SK.sel;if(!it||!(it.t==='s'||it.t==='c'))return;arRun(function(m){var k=skLenKey(it),v=SK.u==='ft'?m*FT:m;SK.L[k]=(Math.round(v*100)/100).toString();if(SK.est[k])delete SK.est[k];skStore();skRender()})};
@@ -2738,7 +2746,7 @@ function skMode(m){
   var n=SK.pts.length;
   if((m==='len'||m==='cross'||m==='res')&&!SK.closed){toast(n>=3?'Close the shape first: tap corner 1 or press Close shape':'Draw the plot first: tap the corners');return}
   if(m==='move'&&!n){toast('Draw the corners first');return}
-  SK.mode=m;SK.pend=-1;
+  SK.mode=m;SK.pend=-1;SK.pc=null;
   if(m==='res'){SK.vr.z=1;SK.vr.cx=SKW/2;SK.vr.cy=SKH/2}
   if(m==='len'){if(!SK.sel||SK.sel.t==='p')SK.sel=skFirstMissing()||skItems()[0]||null}
   else if(m==='cross'){if(!SK.sel||SK.sel.t!=='c')SK.sel=null}
@@ -2768,6 +2776,20 @@ function skTurn(){
   P.forEach(function(p){var x=p.x-cx,y=p.y-cy;p.x=cx-y;p.y=cy+x});
   skAfter();skFit();
 }
+var SKOFF=70;
+function plOn(){return!!SK.pl&&((SK.mode==='draw'&&!SK.closed)||(SK.mode==='move'&&SK.sel&&SK.sel.t==='p'))}
+function skPlBtn(){return'<button id="skPl" aria-label="Point placer" style="min-height:0;width:auto;padding:1px 9px;font-size:13px;margin:0 0 0 4px;display:inline-block;vertical-align:baseline"'+(SK.pl?' class="pri"':'')+'>🎯 Placer '+(SK.pl?'On':'Off')+'</button>'}
+function skPlHTML(){
+  var h='';
+  if(!plOn())return h;
+  if(!SK.pc)return h+'<div class="skt">Touch the screen. A crosshair shows above your finger, so your finger does not cover the spot. Move your finger, then lift it and press the button.</div>';
+  var mv=SK.mode==='move';
+  return h+'<div class="row" style="margin-top:6px"><button class="pri" id="'+(mv?'skPlMv':'skPlAdd')+'">'+(mv?'Put corner '+(SK.sel.i+1)+' here':'Add point here')+'</button><button id="skPlX">Cancel</button></div>';
+}
+function skPlAdd(){var c=SK.pc;if(!c)return;if(SK.pts.length>=12){toast('Up to 12 corners');return}
+  skPush();SK.pts.push({id:SK.nid++,x:Math.max(-3000,Math.min(3000,c.x)),y:Math.max(-3000,Math.min(3000,c.y))});SK.pc=null;skAfter()}
+function skPlMove(){var c=SK.pc;if(!c||!SK.sel||SK.sel.t!=='p')return;
+  skPush();var q=SK.pts[SK.sel.i];q.x=Math.max(-3000,Math.min(3000,c.x));q.y=Math.max(-3000,Math.min(3000,c.y));SK.pc=null;skAfter()}
 function skTap(d){
   var p={x:d.x,y:d.y,k:d.k},m=SK.mode,n=SK.pts.length,h;
   if(m==='draw'){
@@ -2796,7 +2818,7 @@ function skTap(d){
   }
 }
 function skWire(){
-  if(SK.wired)return;SK.wired=true;
+  if(SK.wired)return;SK.wired=true;SK.pl=!!tlGet().skpl;
   var el=document.createElement('div');el.id='skv';
   el.innerHTML='<div class="skh"><button id="skX" aria-label="Close sketch">✕</button><b>Sketch</b><button id="skUn" aria-label="Undo">↶</button><button id="skRe" aria-label="Redo">↷</button><button id="skMore" aria-label="More">⋯</button></div><div class="sks" id="skStrip"></div><div class="skp" id="skPanel"></div><div id="skCv"><svg id="skSvg" viewBox="0 0 '+SKW+' '+SKH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your sketch"><image id="skBgI" x="0" y="0" width="1" height="1" preserveAspectRatio="none" style="display:none"></image><g id="skFg"></g></svg><div id="skZ"><button id="skZi" aria-label="Zoom in">+</button><button id="skZo" aria-label="Zoom out">&minus;</button><button id="skZf" aria-label="Fit the drawing to the screen">&#10530;</button></div></div>'
     +'<div class="skm" id="skModes"><button data-sm="draw"><b>✏️</b>Draw</button><button data-sm="len"><b>📏</b>Sides</button><button data-sm="move"><b>✥</b>Move</button><button data-sm="cross"><b>✂️</b>Crosses</button><button data-sm="res"><b>✅</b>Result</button></div>';
@@ -2806,11 +2828,14 @@ function skWire(){
     if(!SK.open)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
     SK.ptr[e.pointerId]={x:e.clientX,y:e.clientY};
     if(Object.keys(SK.ptr).length>=2){skGestStart();return}
-    var p=skPt(e);SK.dn={x:p.x,y:p.y,k:p.k,ci:SK.mode==='res'?-1:skHitCorner(p),moved:false,pushed:false,sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY}});
+    var p=skPt(e),ci0=SK.mode==='res'?-1:skHitCorner(p);
+    if(plOn()&&!(SK.mode==='move'&&ci0>=0)){var q0=skPt({clientX:e.clientX,clientY:e.clientY-SKOFF});SK.pc={x:q0.x,y:q0.y};SK.dn={pl:true};skPaint();return}
+    SK.dn={x:p.x,y:p.y,k:p.k,ci:ci0,moved:false,pushed:false,sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY}});
   svg.addEventListener('pointermove',function(e){
     if(SK.ptr[e.pointerId])SK.ptr[e.pointerId]={x:e.clientX,y:e.clientY};
     if(SK.gest){skGestMove();return}
     var d=SK.dn;if(!d)return;
+    if(d.pl){var q1=skPt({clientX:e.clientX,clientY:e.clientY-SKOFF});SK.pc={x:q1.x,y:q1.y};skPaint();return}
     if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>8)d.moved=true;
     if(!d.moved)return;
     if(d.ci>=0&&(SK.mode==='draw'||SK.mode==='move')){var p=skPt(e);if(!d.pushed){skPush();d.pushed=true}var q=SK.pts[d.ci];q.x=Math.max(-3000,Math.min(3000,p.x));q.y=Math.max(-3000,Math.min(3000,p.y));skDrawSvg();skStrip()}
@@ -2819,6 +2844,7 @@ function skWire(){
     delete SK.ptr[e.pointerId];
     if(SK.gest){if(!Object.keys(SK.ptr).length){SK.gest=false;SK.dn=null}return}
     var d=SK.dn;SK.dn=null;if(!d)return;
+    if(d.pl){skPanel();skPaint();return}
     if(d.moved||e.type==='pointercancel'){if(d.pushed)skAfter();return}
     skTap(d)};
   svg.addEventListener('pointerup',pend);svg.addEventListener('pointercancel',pend);
@@ -3963,7 +3989,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v43 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v44 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
