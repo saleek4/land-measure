@@ -16,6 +16,9 @@ ok(n(f.convVal('weight', 1, 'quintal', 'kg'), 100), '1 quintal = 100 kg');
 ok(n(f.convVal('temp', 100, 'C', 'F'), 212) && n(f.convVal('temp', 32, 'F', 'C'), 0) && n(f.convVal('temp', 0, 'C', 'K'), 273.15), 'temperature C/F/K');
 ok(n(f.convVal('power', 1, 'hp', 'W'), 745.69987158) && n(f.convVal('energy', 1, 'kWh', 'J'), 3.6e6), 'hp and kWh');
 ok(n(f.convVal('pressure', 1, 'kgcm2', 'bar'), 0.980665) && n(f.convVal('speed', 36, 'kmh', 'ms'), 10), 'pressure and speed');
+ok(n(f.convVal('data', 1, 'GB', 'MB'), 1024) && n(f.convVal('dspeed', 8, 'Mbps', 'MBs'), 1), 'data and speed');
+ok(n(f.convVal('fuel', 20, 'kmL', 'l100'), 5) && n(f.convVal('fuel', 10, 'l100', 'kmL'), 10) && n(f.convVal('fuel', 1, 'kmL', 'mpgus'), 2.352145833, 1e-6), 'fuel km/L, L/100km, mpg');
+ok(n(f.convVal('torque', 1, 'kgfm', 'Nm'), 9.80665) && n(f.convVal('force', 1, 'kgf', 'N'), 9.80665), 'torque and force');
 const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(8819);
 (async () => {
   const b = await chromium.launch(TH.launchOpts());
