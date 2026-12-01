@@ -60,7 +60,7 @@ button.optp{border:2px solid var(--acc);background:var(--soft)}
 .hero{padding:16px}.hero .hl{font-size:20px;font-weight:800;margin:0 0 4px}.hero .mut{margin-bottom:14px}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 8px}.ph b{font-size:17px}.ph button{flex:0 0 auto;padding:8px 14px;font-size:14px}
 details.help{padding:0}details.help summary{font-weight:700;font-size:15px;padding:14px;cursor:pointer}details.help[open] summary{padding-bottom:6px}details.help>*:not(summary){margin:0 14px 14px}
-.cvg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.cvt{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font-size:13px;text-align:center}.cvt .cvi{width:64px;height:64px;border-radius:16px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff}.cvt .cvn{line-height:1.15}#cvCat{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch}#cvCat button{flex:0 0 auto}.kchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.kchips button{padding:7px 12px;font-size:14px;border-radius:999px}.kchips button.on{background:var(--acc);color:var(--accInk)}
+.cvg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:12px}.cvt{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font-size:13px;text-align:center}.cvt .cvi{width:56px;height:56px;border-radius:15px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ci,#fff)}.cvt .cvn{line-height:1.15;font-size:12px}#cvCat{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-right:28px;-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}#cvCat button{flex:0 0 auto}.kchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.kchips button{padding:7px 12px;font-size:14px;border-radius:999px}.kchips button.on{background:var(--acc);color:var(--accInk)}
 .hpl{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;background:var(--card);border:1px solid var(--line);font-weight:400}.hpl b{display:block;font-size:16px}.hpl small{display:block;color:var(--mut);font-size:13px}.hpl .hpa{font-weight:800;font-size:18px;text-align:right;white-space:nowrap}.hpl .hpa small{display:inline;font-size:13px;font-weight:600}
 .nm{display:flex;gap:8px;padding:10px}.nm input{flex:1;min-width:0}
 .sumc{display:flex;align-items:center;gap:12px;justify-content:space-between}.sumc button{flex:0 0 auto;padding:14px 20px}
@@ -294,7 +294,7 @@ var CONVCAT={
   fuel:{t:'Fuel-Mileage',base:'kmL',u:{kmL:['km per litre',1],l100:['Litre per 100 km',1],mpgus:['Miles per gallon (US)',1],mpguk:['Miles per gallon (UK)',1],miL:['Miles per litre',1]}},
   gauge:{t:'Wire gauge',base:'mm',u:{}}
 };
-var CONVLOOK={land:['#dfdf16','\u25e2'],length:['#3399ff','\ud83d\udccf'],angle:['#ff14aa','\u2220'],volume:['#eea23b','\ud83e\uddea'],weight:['#f47e26','\ud83c\udfcb\ufe0f'],temp:['#f01c1c','\ud83c\udf21\ufe0f'],power:['#8030e0','\u26a1'],energy:['#ff8000','\ud83d\udd25'],elec:['#e6a000','\ud83d\udd0c'],pressure:['#4058ff','\ud83d\udca8'],speed:['#0dd0b8','\ud83c\udfce\ufe0f'],time:['#15990a','\u23f1\ufe0f'],data:['#222','\ud83d\udcbe'],dspeed:['#808080','\ud83d\udce1'],force:['#ff6600','\u2b07\ufe0f'],torque:['#8000ff','\ud83d\udd27'],fuel:['#ff6b6b','\u26fd'],gauge:['#b0b0b0','\u3030\ufe0f']};
+var CONVLOOK={land:['#dfdf16','\u21c4'],length:['#3399ff','\ud83d\udccf'],angle:['#ff14aa','\u2220'],volume:['#eea23b','\ud83e\uddea'],weight:['#f47e26','\ud83c\udfcb\ufe0f'],temp:['#f01c1c','\ud83c\udf21\ufe0f'],power:['#8030e0','\u26a1'],energy:['#ff8000','\ud83d\udd25'],elec:['#e6a000','\ud83d\udd0c'],pressure:['#4058ff','\ud83d\udca8'],speed:['#0dd0b8','\ud83c\udfce\ufe0f'],time:['#15990a','\ud83d\udd52'],data:['#3b5bdb','\ud83d\udcbe'],dspeed:['#808080','\ud83d\udce1'],force:['#ff6600','\u2b07\ufe0f'],torque:['#8000ff','\ud83d\udd27'],fuel:['#ff6b6b','\u26fd'],gauge:['#868e96','\u3030\ufe0f']};
 function fuelKmL(x,u){return u==='l100'?100/x:u==='mpgus'?x/2.352145833:u==='mpguk'?x/2.824809363:u==='miL'?x*1.609344:x}
 function fuelFrom(k,u){return u==='l100'?100/k:u==='mpgus'?k*2.352145833:u==='mpguk'?k*2.824809363:u==='miL'?k/1.609344:k}
 function toC(x,u){return u==='F'?(x-32)*5/9:u==='K'?x-273.15:x}
@@ -861,6 +861,40 @@ function blobCount(g,w,h,o){o=o||{};var n=w*h,th=Math.max(1,Math.min(254,otsu(g)
   return{count:cnt,blobs:bl,thr:th,dark:dark}}
 function metalLevel(d){var a=Math.abs(d);return a<3?'Nothing magnetic near':a<10?'Weak: a little iron or a wire may be near':a<40?'Iron / steel / magnet is near':'Strong magnetic object very close'}
 function lightLabel(l){return l<1?'Dark':l<50?'Dim':l<500?'Indoor':l<10000?'Bright':'Daylight / sun'}
+function cntBox(m,w,h,r,grow){   // grow (dilate) or shrink (erode) a 0/1 mask by a square of radius r, two passes with running sums
+  if(r<1)return m;var t=new Uint8Array(w*h),o=new Uint8Array(w*h),x,y,s,k=2*r+1,need=grow?1:k;
+  for(y=0;y<h;y++){var row=y*w;s=0;for(x=-r;x<w+r;x++){var ia=x+r,io=x-r-1;if(ia<w&&ia>=0)s+=m[row+ia];else if(!grow&&(ia<0||ia>=w))s+=0;if(io>=0&&io<w)s-=m[row+io];if(x>=0&&x<w){var c=Math.min(k,Math.min(x+r,w-1)-Math.max(x-r,0)+1);t[row+x]=grow?(s>0?1:0):(s>=c?1:0)}}}
+  for(x=0;x<w;x++){s=0;for(y=-r;y<h+r;y++){var ja=y+r,jo=y-r-1;if(ja>=0&&ja<h)s+=t[ja*w+x];if(jo>=0&&jo<h)s-=t[jo*w+x];if(y>=0&&y<h){var c2=Math.min(y+r,h-1)-Math.max(y-r,0)+1;o[y*w+x]=grow?(s>0?1:0):(s>=c2?1:0)}}}
+  return o}
+function colorCount(px,w,h,o){   // count objects that look like the sample: o = {sx,sy,sr (sample circle, px), tol (-60..60), box:{x0,y0,x1,y1} or null}
+  var n=w*h,Y=new Float32Array(n),U=new Float32Array(n),V=new Float32Array(n),i;
+  for(i=0;i<n;i++){var r=px[i*4],g=px[i*4+1],b=px[i*4+2];Y[i]=0.299*r+0.587*g+0.114*b;U[i]=-0.169*r-0.331*g+0.5*b;V[i]=0.5*r-0.419*g-0.081*b}
+  var sr=Math.max(3,o.sr),ir=Math.max(2,sr*0.45),mu=[0,0,0],sd=[0,0,0],c=0,x,y;
+  for(y=Math.max(0,Math.floor(o.sy-ir));y<=Math.min(h-1,Math.ceil(o.sy+ir));y++)for(x=Math.max(0,Math.floor(o.sx-ir));x<=Math.min(w-1,Math.ceil(o.sx+ir));x++){if((x-o.sx)*(x-o.sx)+(y-o.sy)*(y-o.sy)>ir*ir)continue;i=y*w+x;mu[0]+=Y[i];mu[1]+=U[i];mu[2]+=V[i];c++}
+  if(!c)return{blobs:[],a0:0,total:0};mu=mu.map(function(v){return v/c});
+  for(y=Math.max(0,Math.floor(o.sy-ir));y<=Math.min(h-1,Math.ceil(o.sy+ir));y++)for(x=Math.max(0,Math.floor(o.sx-ir));x<=Math.min(w-1,Math.ceil(o.sx+ir));x++){if((x-o.sx)*(x-o.sx)+(y-o.sy)*(y-o.sy)>ir*ir)continue;i=y*w+x;sd[0]+=Math.pow(Y[i]-mu[0],2);sd[1]+=Math.pow(U[i]-mu[1],2);sd[2]+=Math.pow(V[i]-mu[2],2)}
+  var spread=Math.sqrt((sd[1]+sd[2])/c+0.0625*sd[0]/c),thr=Math.max(14,2.2*spread)*Math.pow(2,(o.tol||0)/60),bx=o.box,mask=new Uint8Array(n);
+  for(y=0;y<h;y++)for(x=0;x<w;x++){if(bx&&(x<bx.x0||x>bx.x1||y<bx.y0||y>bx.y1))continue;i=y*w+x;var dy=(Y[i]-mu[0])*0.25,du=U[i]-mu[1],dv=V[i]-mu[2];if(du*du+dv*dv+dy*dy<=thr*thr)mask[i]=1}
+  var rc=Math.max(1,Math.round(sr*(o.cf==null?0.02:o.cf))),ro=Math.max(1,Math.round(sr*(o.of==null?0.08:o.of)));
+  mask=cntBox(cntBox(mask,w,h,rc,true),w,h,rc,false);   // close: fill small holes and gaps inside an object
+  mask=cntBox(cntBox(mask,w,h,ro,false),w,h,ro,true);   // open: drop specks and thin reflections
+  (function(){var seen=new Uint8Array(n),q=new Int32Array(n),lim=Math.PI*sr*sr*0.15,k,j2;   // fill small holes (dark spots inside one object), not the gaps between objects
+    for(k=0;k<n;k++){if(mask[k]||seen[k])continue;var qh=0,qt=0,edge=false,bx0=w,bx1=0,by0=h,by1=0;q[qt++]=k;seen[k]=1;
+      while(qh<qt){var c3=q[qh++],x3=c3%w,y3=(c3-x3)/w;if(x3===0||y3===0||x3===w-1||y3===h-1)edge=true;if(x3<bx0)bx0=x3;if(x3>bx1)bx1=x3;if(y3<by0)by0=y3;if(y3>by1)by1=y3;
+        if(x3>0&&!mask[c3-1]&&!seen[c3-1]){seen[c3-1]=1;q[qt++]=c3-1}if(x3<w-1&&!mask[c3+1]&&!seen[c3+1]){seen[c3+1]=1;q[qt++]=c3+1}
+        if(y3>0&&!mask[c3-w]&&!seen[c3-w]){seen[c3-w]=1;q[qt++]=c3-w}if(y3<h-1&&!mask[c3+w]&&!seen[c3+w]){seen[c3+w]=1;q[qt++]=c3+w}}
+      var bw2=bx1-bx0+1,bh2=by1-by0+1;if(!edge&&qt<lim&&qt>0.35*bw2*bh2&&Math.max(bw2,bh2)<3*Math.min(bw2,bh2))for(j2=0;j2<qt;j2++)mask[q[j2]]=1}})();
+  // centres: distance to the edge of the mask (chamfer 3-4), then keep the deepest points that are not inside an already kept object
+  var D=new Float32Array(n),INF=1e9;for(i=0;i<n;i++)D[i]=mask[i]?INF:0;
+  for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;if(!D[i])continue;var v=D[i];if(x>0)v=Math.min(v,D[i-1]+3);if(y>0){v=Math.min(v,D[i-w]+3);if(x>0)v=Math.min(v,D[i-w-1]+4);if(x<w-1)v=Math.min(v,D[i-w+1]+4)}if(x===0||y===0||x===w-1||y===h-1)v=Math.min(v,3);D[i]=v}
+  for(y=h-1;y>=0;y--)for(x=w-1;x>=0;x--){i=y*w+x;if(!D[i])continue;var v2=D[i];if(x<w-1)v2=Math.min(v2,D[i+1]+3);if(y<h-1){v2=Math.min(v2,D[i+w]+3);if(x<w-1)v2=Math.min(v2,D[i+w+1]+4);if(x>0)v2=Math.min(v2,D[i+w-1]+4)}D[i]=v2}
+  var ref=0;for(y=Math.max(0,Math.floor(o.sy-sr*0.6));y<=Math.min(h-1,Math.ceil(o.sy+sr*0.6));y++)for(x=Math.max(0,Math.floor(o.sx-sr*0.6));x<=Math.min(w-1,Math.ceil(o.sx+sr*0.6));x++)ref=Math.max(ref,D[y*w+x]/3);
+  ref=Math.max(ref,sr*0.3);var minD=ref*(o.small||0.35),cand=[];
+  for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){i=y*w+x;var dv=D[i]/3;if(dv<minD)continue;if(D[i]<D[i-1]||D[i]<D[i+1]||D[i]<D[i-w]||D[i]<D[i+w]||D[i]<D[i-w-1]||D[i]<D[i-w+1]||D[i]<D[i+w-1]||D[i]<D[i+w+1])continue;cand.push({x:x,y:y,d:dv})}
+  cand.sort(function(a,b){return b.d-a.d});var bl=[];
+  cand.forEach(function(c){for(var k=0;k<bl.length;k++){var q=bl[k];var dd=Math.hypot(q.x-c.x,q.y-c.y);if(dd<(o.sep||1.3)*Math.max(q.d,c.d)||(q.d>1.6*c.d&&dd<1.6*q.d))return}bl.push({x:c.x,y:c.y,d:c.d,n:1})});
+  var tot=bl.length,a0=Math.PI*ref*ref;
+  return{blobs:bl,a0:a0,total:tot,thr:thr}}
 // </MATH>
 
 (function(){
@@ -1138,7 +1172,7 @@ function backupCard(){
   if(isIOS()&&!isStandalone())h+='<div class="card"><div class="small"><b>This is a Safari tab, not the Home Screen icon.</b> Plots saved here do not show in the icon, and the other way round. Pick one and always open it the same way.</div></div>';
   if(backupNeeded()){
     var inn=sbOn()&&AC.u,out=sbOn()&&!AC.u;
-    h+='<div class="card" style="border:2px solid var(--warn)"><h2>Back up your plots</h2><div class="small">'+(inn?'Waiting to sync to your account. '+(AC.err?esc(AC.err)+' ':''):'')+'Last file backup: '+backupAgo()+'. Plots live only inside this app. Deleting the Home Screen icon or clearing Safari data erases all of them.</div>'
+    h+='<div class="card" style="border:2px solid var(--warn)"><h2>Back up your plots</h2><div class="small">'+(inn?'Waiting to sync to your account. '+(AC.err?esc(AC.err)+' ':''):'')+'Last file backup: '+backupAgo()+'. Plots live only inside this app. '+(capP()?'Uninstalling the app or clearing its storage erases all of them.':isIOS()?'Deleting the Home Screen icon or clearing Safari data erases all of them.':'Clearing this browser’s site data erases all of them.')+'</div>'
       +(inn?'<button class="pri" id="bSyncNow" style="width:100%;margin-top:10px">Sync now</button><button id="bNow" style="width:100%;margin-top:8px">Back up to a file</button>':out?'<button class="pri" id="bSign" style="width:100%;margin-top:10px">Sign in to save in your account</button><button id="bNow" style="width:100%;margin-top:8px">Back up to a file</button>':'<button class="pri" id="bNow" style="width:100%;margin-top:10px">Back up now</button>')+'</div>';
   }
   return h;
@@ -1534,7 +1568,7 @@ function drawSaved(ctx){
     ctx.beginPath();Q.forEach(function(q,i){if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y)});ctx.closePath();
     ctx.setLineDash([6,4]);ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke();ctx.lineWidth=1.6;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke();ctx.setLineDash([]);
     if(x1-x0>70){ctx.font='600 11px -apple-system,Helvetica,Arial,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.fillStyle='#fff';
-      var t=p.name+' · '+fa(p.area,S.settings.unit)+' '+UNIT[S.settings.unit].l,cx=(x0+x1)/2,cy=(y0+y1)/2;ctx.strokeText(t,cx,cy);ctx.fillText(t,cx,cy);ctx.textAlign='start'}
+      var t=p.name+' · '+fa(p.area,S.settings.unit)+' '+UNIT[S.settings.unit].l,cx=(x0+x1)/2,cy=(y0+y1)/2,tw=ctx.measureText(t).width;cx=Math.max(tw/2+6,Math.min(M.W-62-tw/2,cx));ctx.strokeText(t,cx,cy);ctx.fillText(t,cx,cy);ctx.textAlign='start'}
   });
 }
 function mapScale(res){
@@ -3402,11 +3436,11 @@ function renderMeasure(){
     // ---- nothing in progress: one big button, then the saved plots
     var hplRow=function(p){return'<button class="hpl" data-id="'+p.id+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.place||'No place')+' · '+fdate(p.ts)+'</small></span><span class="hpa">'+fa(p.area,u0)+' <small>'+UNIT[u0].l+'</small></span></button>'};
     h='<div class="card hero"><div class="hl">Measure a plot</div><div class="mut">Walk it with GPS, mark it on the satellite map, or use a paper plan.</div><button class="pri big" id="bNewPlot">&#65291; Measure a new plot</button></div>'
+      +'<div class="card hs"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'
+      +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>'
       +backupCard()
       +'<div class="card"><b>Measure</b> <span class="mut small">uses your phone sensors</span>'+mtTiles()+'</div>'
-      +'<div class="card"><b>Convert</b> <span class="mut small">units</span>'+cvTiles()+'</div>'
-      +'<div class="card hs"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'
-      +(S.plots.length?S.plots.slice(0,3).map(hplRow).join(''):'<div class="mut small">Nothing saved yet. Your measured plots will show here.</div>')+'</div>';
+      +'<div class="card"><b>Convert</b> <span class="mut small">units</span>'+cvTiles()+'</div>';
   }else{
     // ---- a plot in progress: how it is going, then the result and what to do next
     var wayName={gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way];
@@ -3547,7 +3581,7 @@ function editSaved(p,inPlace){
 function renderPlots(){
   if(S.viewId){var p=S.plots.filter(function(x){return x.id===S.viewId})[0];if(p)return renderDetail(p);S.viewId=null}
   var kd=S.kind||'',f=S.filter.toLowerCase(),list=S.plots.filter(function(p){return(!f||(p.name+' '+p.place).toLowerCase().indexOf(f)>=0)&&(!kd||plotKind(p)===kd)});
-  var chips='<div class="kchips">'+[['','All'],['sketch','Sketch'],['gps','GPS'],['map','Map'],['plan','Plan']].map(function(k){return'<button data-k="'+k[0]+'" class="'+(kd===k[0]?'on':'')+'">'+k[1]+' '+(k[0]?kindCount(k[0]):S.plots.length)+'</button>'}).join('')+'</div>';
+  var chips='<div class="kchips">'+[['','All'],['sketch','Sketch'],['gps','GPS'],['map','Map'],['plan','Plan']].filter(function(k){return!k[0]||kd===k[0]||kindCount(k[0])>0}).map(function(k){return'<button data-k="'+k[0]+'" class="'+(kd===k[0]?'on':'')+'">'+k[1]+' '+(k[0]?kindCount(k[0]):S.plots.length)+'</button>'}).join('')+'</div>';
   var h=backupCard()+'<div class="card"><input id="fSearch" placeholder="Search by name or place" value="'+esc(S.filter)+'" autocomplete="off"><button class="pri" id="pNew" style="width:100%;margin-top:8px">&#65291; Measure a new plot</button></div>'+chips;
   if(!S.plots.length)h+='<div class="mut" style="padding:20px 8px;text-align:center">No saved plots yet. Press Measure a new plot.</div>';
   else if(!list.length)h+='<div class="mut" style="padding:20px 8px;text-align:center">'+(kd?'No '+kd+' plots here.':'Nothing matches.')+'</div>';
@@ -3750,7 +3784,7 @@ function heightTool(){
   calc();
   var stopO=oriStart(function(e){last=e.beta-90;$('#htA').textContent=(last>=0?'+':'')+last.toFixed(1)+'° '+(last>=0?'up':'down')},function(m){toolNo('Height',m)});
   var prevX=TOOLX;
-  if(ok){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(v){vs=v;var el=$('#htV');if(el)el.srcObject=v;else v.getTracks().forEach(function(t){t.stop()})}).catch(function(){var el=$('#htV');if(el)el.parentNode.style.display='none';toast('No camera view. You can still use the tilt readout.')})}
+  if(ok){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(v){vs=v;var el=$('#htV');if(el)el.srcObject=v;else v.getTracks().forEach(function(t){t.stop()})}).catch(function(){var el=$('#htV');if(!el)return;el.parentNode.style.display='none';toast('No camera view. You can still use the tilt readout.')})}
   TOOLX=function(){if(prevX)prevX();if(vs)vs.getTracks().forEach(function(t){t.stop()})};
 }
 function soundTool(){
@@ -3865,19 +3899,43 @@ function angleTool(){
   cv.onpointermove=function(e){if(sel<0)return;var q=pt(e);P[sel].x=Math.max(0,Math.min(cv.width,q.x));P[sel].y=Math.max(0,Math.min(cv.height,q.y));draw()};
   cv.onpointerup=cv.onpointercancel=function(){sel=-1}}
 function countTool(){
-  toolShell('Count objects (camera)','<button id="ctP" class="pri" style="width:100%">Take or pick a photo</button><canvas id="ctC" style="width:100%;margin-top:8px;display:none;border-radius:10px"></canvas><div id="ctN" style="font-size:34px;font-weight:700;text-align:center;margin-top:6px">--</div>'
-    +'<div class="row"><button id="ctD">Objects: auto</button><button id="ctO" style="flex:0 0 auto">Tap to fix</button></div><div class="small" style="margin-top:6px">Sensitivity</div><input id="ctT" type="range" min="-60" max="60" value="0" style="width:100%">'
-    +'<div class="mut small" style="margin-top:6px">Works best for separate objects on a plain background with even light (seeds, nails, pipes ends, coins, bricks in a pile top). Touching objects are guessed from their size. <b>Tap the photo</b> on a missed object to add it, or on a green mark to remove it. This is a helper count, check it by eye for important work.</div>');
-  var cv=$('#ctC'),img=null,g=null,w=0,h=0,dark=null,res=null,man=[],rem={};
-  var run=function(){if(!g)return;res=blobCount(g,w,h,{off:+$('#ctT').value,dark:dark});draw()};
-  var draw=function(){if(!res)return;var x=cv.getContext('2d'),r=Math.max(4,w/60);x.drawImage(img,0,0);x.lineWidth=Math.max(2,w/250);var n=0;
-    res.blobs.forEach(function(b,i){if(rem[i])return;n+=b.n;x.strokeStyle='#00e676';x.fillStyle='rgba(0,230,118,.25)';x.beginPath();x.arc(b.x,b.y,r,0,7);x.fill();x.stroke();if(b.n>1){x.fillStyle='#000';x.font='bold '+Math.round(r*1.3)+'px sans-serif';x.fillText('x'+b.n,b.x-r*.6,b.y+r*.4)}});
-    man.forEach(function(m){n++;x.strokeStyle='#ffe600';x.fillStyle='rgba(255,230,0,.35)';x.beginPath();x.arc(m.x,m.y,r,0,7);x.fill();x.stroke()});
-    $('#ctN').textContent=n+' objects';res.shown=n;$('#ctD').textContent='Objects: '+(dark==null?'auto ('+(res.dark?'dark':'light')+')':dark?'dark':'light')};
-  $('#ctP').onclick=function(){pickPhoto(function(c){img=c;w=c.width;h=c.height;cv.width=w;cv.height=h;cv.style.display='block';var d=c.getContext('2d').getImageData(0,0,w,h).data;g=new Uint8Array(w*h);for(var i=0;i<w*h;i++)g[i]=0.3*d[i*4]+0.59*d[i*4+1]+0.11*d[i*4+2];man=[];rem={};run()},520)};
-  $('#ctD').onclick=function(){dark=dark==null?true:dark===true?false:null;run()};
-  $('#ctT').oninput=function(){man=[];rem={};run()};
-  cv.onclick=function(e){if(!res)return;var r=cv.getBoundingClientRect(),q={x:(e.clientX-r.left)*w/r.width,y:(e.clientY-r.top)*h/r.height},rr=Math.max(4,w/60)*1.6,hit=false;
+  toolShell('Count objects (camera)','<button id="ctP" class="pri" style="width:100%">Take or pick a photo</button>'
+    +'<div id="ctH" class="small" style="margin-top:8px;display:none"></div>'
+    +'<canvas id="ctC" style="width:100%;margin-top:8px;display:none;border-radius:10px;touch-action:none"></canvas><div id="ctN" style="font-size:34px;font-weight:700;text-align:center;margin-top:6px">--</div>'
+    +'<div id="ctW" style="display:none"><div class="row"><button id="ctS">&#127919; Show one object</button><button id="ctB">&#9634; Only in a box</button></div>'
+    +'<div id="ctRw" style="display:none"><div class="small" style="margin-top:8px">Size of one object: make the blue circle cover one object</div><input id="ctR" type="range" min="4" max="200" value="40" style="width:100%"></div>'
+    +'<div class="row" style="margin-top:6px"><button id="ctD">Objects: auto</button><button id="ctO" style="flex:0 0 auto">Start again</button></div><div class="small" style="margin-top:6px" id="ctTl">Sensitivity</div><input id="ctT" type="range" min="-60" max="60" value="0" style="width:100%"></div>'
+    +'<div class="mut small" style="margin-top:6px"><b>Best way:</b> tap <b>Show one object</b>, then tap the <b>main colour</b> of one object (not a shiny spot) and make the blue circle as big as that object. The app counts everything that looks like it. <b>Only in a box</b> leaves out the table, tray edges and things behind. Then <b>tap the photo</b> on a missed object to add it, or on a green mark to remove it. It is a helper count: check it by eye for important work.</div>');
+  var cv=$('#ctC'),img=null,g=null,px=null,w=0,h=0,dark=null,res=null,man=[],rem={},samp=null,box=null,mode='',drag=null,tmr=0;
+  var hint=function(t){var e=$('#ctH');if(!e)return;e.style.display=t?'block':'none';e.innerHTML=t?'<b>'+t+'</b>':''};
+  var inBox=function(b){return!box||(b.x>=box.x0&&b.x<=box.x1&&b.y>=box.y0&&b.y<=box.y1)};
+  var run=function(){if(!g)return;man=[];rem={};
+    if(samp){$('#ctN').textContent='Counting ...';clearTimeout(tmr);tmr=setTimeout(function(){if(!$('#ctC'))return;var r=colorCount(px,w,h,{sx:samp.x,sy:samp.y,sr:samp.r,tol:+$('#ctT').value,box:box});res={blobs:r.blobs,dark:null};draw()},30)}
+    else{var r2=blobCount(g,w,h,{off:+$('#ctT').value,dark:dark});res={blobs:r2.blobs.filter(inBox),dark:r2.dark};draw()}};
+  var draw=function(){var x=cv.getContext('2d'),r=Math.max(4,w/60),n=0;x.drawImage(img,0,0);x.lineWidth=Math.max(2,w/250);
+    if(box){x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,w,box.y0);x.fillRect(0,box.y1,w,h-box.y1);x.fillRect(0,box.y0,box.x0,box.y1-box.y0);x.fillRect(box.x1,box.y0,w-box.x1,box.y1-box.y0);x.strokeStyle='#ffe600';x.setLineDash([8,6]);x.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);x.setLineDash([])}
+    if(samp){x.strokeStyle='#339af0';x.setLineDash([7,5]);x.lineWidth=Math.max(2,w/180);x.beginPath();x.arc(samp.x,samp.y,samp.r,0,7);x.stroke();x.setLineDash([]);x.lineWidth=Math.max(2,w/250)}
+    if(res)res.blobs.forEach(function(b,i){if(rem[i])return;n+=b.n||1;x.strokeStyle='#00e676';x.fillStyle='rgba(0,230,118,.3)';x.beginPath();x.arc(b.x,b.y,r,0,7);x.fill();x.stroke();if(b.n>1){x.fillStyle='#000';x.font='bold '+Math.round(r*1.3)+'px sans-serif';x.fillText('x'+b.n,b.x-r*.6,b.y+r*.4)}});
+    man.forEach(function(m){n++;x.strokeStyle='#ffe600';x.fillStyle='rgba(255,230,0,.4)';x.beginPath();x.arc(m.x,m.y,r,0,7);x.fill();x.stroke()});
+    if(res){$('#ctN').textContent=n+' object'+(n===1?'':'s');res.shown=n}
+    $('#ctD').textContent=samp?'Objects: like the sample':'Objects: auto'+(dark==null?(res?' ('+(res.dark?'dark':'light')+')':''):dark?' (dark)':' (light)');
+    $('#ctS').classList.toggle('pri',mode==='pick');$('#ctB').classList.toggle('pri',mode==='box');$('#ctB').innerHTML=box?'&#9634; Remove the box':'&#9634; Only in a box';
+    $('#ctRw').style.display=samp?'block':'none';$('#ctTl').textContent=samp?'How close the colour must be':'Sensitivity'};
+  var pos=function(e){var b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height}};
+  $('#ctP').onclick=function(){pickPhoto(function(c){img=c;w=c.width;h=c.height;cv.width=w;cv.height=h;cv.style.display='block';$('#ctW').style.display='block';px=c.getContext('2d').getImageData(0,0,w,h).data;g=new Uint8Array(w*h);for(var i=0;i<w*h;i++)g[i]=0.3*px[i*4]+0.59*px[i*4+1]+0.11*px[i*4+2];
+    samp=null;box=null;mode='';$('#ctR').max=Math.round(Math.max(w,h)/3);$('#ctT').value=0;hint('Got a wrong number? Tap Show one object.');run()},520)};
+  $('#ctS').onclick=function(){if(!g)return;mode=mode==='pick'?'':'pick';hint(mode==='pick'?'Now tap the middle of ONE object, on its main colour.':'');draw()};
+  $('#ctB').onclick=function(){if(!g)return;if(box){box=null;mode='';hint('');run();return}mode=mode==='box'?'':'box';hint(mode==='box'?'Drag a box round the objects to count (from one corner to the other).':'');draw()};
+  $('#ctD').onclick=function(){if(samp){samp=null}else dark=dark==null?true:dark===true?false:null;run()};
+  $('#ctO').onclick=function(){samp=null;box=null;mode='';dark=null;$('#ctT').value=0;hint('');run()};
+  $('#ctT').onchange=run;$('#ctT').oninput=function(){if(!samp)run()};
+  $('#ctR').oninput=function(){if(samp){samp.r=+this.value;draw()}};$('#ctR').onchange=run;
+  cv.onpointerdown=function(e){if(mode!=='box'||!g)return;e.preventDefault();var p=pos(e);drag={x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(er){}};
+  cv.onpointermove=function(e){if(!drag)return;var p=pos(e);box={x0:Math.min(drag.x,p.x),y0:Math.min(drag.y,p.y),x1:Math.max(drag.x,p.x),y1:Math.max(drag.y,p.y)};draw()};
+  cv.onpointerup=function(e){if(!drag)return;drag=null;if(!box||box.x1-box.x0<w*0.05||box.y1-box.y0<h*0.05){box=null;toast('Drag a bigger box');draw();return}mode='';hint('');run()};
+  cv.onclick=function(e){if(!g||mode==='box')return;var q=pos(e);
+    if(mode==='pick'){samp={x:q.x,y:q.y,r:Math.round(Math.min(w,h)/10)};$('#ctR').value=samp.r;mode='';hint('Make the blue circle as big as one object with the slider.');run();return}
+    if(!res)return;var rr=Math.max(4,w/60)*1.6,hit=false;
     man=man.filter(function(m){if(!hit&&Math.hypot(m.x-q.x,m.y-q.y)<rr){hit=true;return false}return true});
     if(!hit)res.blobs.forEach(function(b,i){if(!hit&&!rem[i]&&Math.hypot(b.x-q.x,b.y-q.y)<rr){rem[i]=1;hit=true}});
     if(!hit)man.push(q);draw()}}
@@ -4019,12 +4077,11 @@ function speedTool(){
 }
 var MTOOLS=[
   {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
-  {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'📏',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
+  {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'\ud83d\udcd0',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
   {id:'compass',n:'Compass',c:'#d63a3a',i:'🧭',go:compassTool},
-  {id:'level',n:'Level',c:'#2a9d4f',i:'⚖️',go:function(){levelTool('flat')}},
-  {id:'slope',n:'Slope',c:'#ff14aa',i:'∠',go:function(){levelTool('flat')}},
+  {id:'level',n:'Level & slope',c:'#2a9d4f',i:'⚖️',go:function(){levelTool('flat')}},
   {id:'height',n:'Height',c:'#8030e0',i:'🌲',go:heightTool},
-  {id:'gps',n:'Speed & altitude',c:'#0dd0b8',i:'🏎️',go:gpsTool},
+  {id:'gps',n:'Speed & altitude',c:'#0dd0b8',i:'\u26f0\ufe0f',go:gpsTool},
   {id:'sound',n:'Sound (dB)',c:'#eea23b',i:'🔊',go:soundTool},
   {id:'light',n:'Light (lux)',c:'#e6c000',i:'💡',go:lightTool},
   {id:'baro',n:'Air pressure',c:'#4058ff',i:'\ud83d\udca8',go:baroTool},
@@ -4038,12 +4095,13 @@ var MTOOLS=[
   {id:'speed',n:'Internet speed',c:'#0b7285',i:'\ud83d\udcf6',go:speedTool},
   {id:'ruler',n:'Ruler',c:'#f08c00',i:'\ud83d\udccf',go:rulerTool}
 ];
+function tileInk(c){var m=/^#(..)(..)(..)$/.exec(c||'');if(!m)return'#fff';var l=(0.299*parseInt(m[1],16)+0.587*parseInt(m[2],16)+0.114*parseInt(m[3],16))/255;return l>0.62?'#1b1b1b':'#fff'}
 function mtTiles(){
-  return'<div class="cvg">'+MTOOLS.map(function(t){return'<button class="cvt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+' style="--c:'+t.c+'"><span class="cvi">'+t.i+'</span><span class="cvn">'+t.n+'</span></button>'}).join('')+'</div>';
+  return'<div class="cvg">'+MTOOLS.map(function(t){return'<button class="cvt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+' style="--c:'+t.c+';--ci:'+tileInk(t.c)+'"><span class="cvi">'+t.i+'</span><span class="cvn">'+t.n+'</span></button>'}).join('')+'</div>';
 }
 function cvTiles(){
   var all=['land'].concat(Object.keys(CONVCAT));
-  return'<div class="cvg">'+all.map(function(c){var L=CONVLOOK[c]||['#555','?'];return'<button class="cvt"'+(c==='land'?' id="bConv"':' data-cv="'+c+'"')+' style="--c:'+L[0]+'"><span class="cvi">'+L[1]+'</span><span class="cvn">'+(c==='land'?'Land':CONVCAT[c].t)+'</span></button>'}).join('')+'</div>';
+  return'<div class="cvg">'+all.map(function(c){var L=CONVLOOK[c]||['#555','?'];return'<button class="cvt"'+(c==='land'?' id="bConv"':' data-cv="'+c+'"')+' style="--c:'+L[0]+';--ci:'+tileInk(L[0])+'"><span class="cvi">'+L[1]+'</span><span class="cvn">'+(c==='land'?'Land':CONVCAT[c].t)+'</span></button>'}).join('')+'</div>';
 }
 function arHomeSheet(){
   arRun(function(m){
@@ -4115,7 +4173,7 @@ function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
   var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. '+(capP()?'<b>Do not uninstall the app or clear its storage.</b> That erases every saved plot.':'<b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased.')+' Photos are not in the backup file. In the share list pick <b>Gmail / Mail</b> to send the file to your own email, or save it to Drive / Files. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up (send to my email)</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
-  h+='<div class="card" id="gCard"><h2>Google backup</h2><div class="small">'+(capP()?'<b>Automatic:</b> Android can back this app\u2019s data up to your Google account by itself. Check on your phone: <b>Settings &gt; Google &gt; Backup</b> (or Settings &gt; System &gt; Backup) is ON. Then after a reinstall or on a new phone, your plots come back when you sign in with the same Google account. It depends on Google and is not guaranteed, so also save a file now and then.':'Google Auto Backup works only in the Android app. On iPhone use the backup file (Files / iCloud Drive).')+'</div><div class="row" style="margin-top:10px"><button id="bDrive" class="pri">Save backup to Google Drive</button></div><div class="mut small" style="margin-top:8px">Tap it, then pick <b>Drive</b> in the share list. <b>Google sign-in inside the app</b> is not on yet: it needs a Google Cloud client ID, which is not set up.</div></div>';
+  h+='<div class="card" id="gCard"><h2>Google backup</h2><div class="small">'+(capP()?'<b>Automatic:</b> Android can back this app\u2019s data up to your Google account by itself. Check on your phone: <b>Settings &gt; Google &gt; Backup</b> (or Settings &gt; System &gt; Backup) is ON. Then after a reinstall or on a new phone, your plots come back when you sign in with the same Google account. It depends on Google and is not guaranteed, so also save a file now and then.':'Google Auto Backup works only in the Android app. On iPhone use the backup file (Files / iCloud Drive).')+'</div><div class="row" style="margin-top:10px"><button id="bDrive" class="pri">Save backup to Google Drive</button></div><div class="mut small" style="margin-top:8px">Tap it, then pick <b>Drive</b> in the share list.</div></div>';
   h+=acctCardHTML();
   h+='<div class="card"><h2>Units</h2><label>Main area unit</label><select id="sUnit">'+Object.keys(UNIT).map(function(k){return'<option value="'+k+'"'+(st.unit===k?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select>';
   h+='<label>Length unit (distances, sides, perimeter)</label><select id="sLU"><option value="m"'+(st.lunit!=='ft'?' selected':'')+'>metres (m)</option><option value="ft"'+(st.lunit==='ft'?' selected':'')+'>feet (ft)</option></select><button id="mConv" style="margin-top:10px;width:100%">&#128260; Unit converter (cent, sq ft, guntha &hellip;)</button></div>';
@@ -4127,7 +4185,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v45 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v46 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};

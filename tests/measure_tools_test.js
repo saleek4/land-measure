@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto('http://localhost:8820/'); await page.waitForTimeout(500);
   const tiles = await page.$$eval('button[data-mt]', a => a.map(x => x.dataset.mt));
-  ok(['land', 'ar', 'compass', 'level', 'slope', 'height', 'gps', 'sound', 'light', 'baro'].every(t => tiles.includes(t)), 'Home has all measure tiles: ' + tiles.join(','));
+  ok(['land', 'ar', 'compass', 'level', 'height', 'gps', 'sound', 'light', 'baro'].every(t => tiles.includes(t)), 'Home has all measure tiles: ' + tiles.join(','));
   await page.click('button[data-mt=baro]'); await page.waitForTimeout(200);
   let t = await page.innerText('#sheet');
   ok(/not available/.test(t) && /SM-S911B/.test(t), 'barometer: says not available and shows the phone model');
