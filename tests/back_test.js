@@ -31,6 +31,13 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   ok(/All plots/.test(await page.innerText('#app')), 'plot page open');
   await back(); ok(await tab() === 'plots' && (await page.$$('.plotitem')).length === 1, 'Back from a plot page goes to the list');
   await back(); ok(await tab() === 'measure', 'Back again goes Home');
+  // a plot in progress: the back arrow and the phone Back go to Home, Continue comes back
+  await TH.startWay(page, 'gps'); await page.waitForTimeout(200);
+  ok(await page.isVisible('#bCap') && await page.isVisible('#bHome'), 'plot in progress has a back arrow');
+  await page.click('#bHome'); await page.waitForTimeout(150);
+  ok(await page.isVisible('#bCont') && await page.isVisible('button[data-mt=compass]'), 'back arrow shows Home with the tools and a Continue card');
+  await page.click('#bCont'); await page.waitForTimeout(150); ok(await page.isVisible('#bCap'), 'Continue goes back to the plot');
+  await back(); ok(await page.isVisible('#bCont') && await tab() === 'measure', 'phone Back from the plot goes to Home too');
   ok(!errs.length, 'no page errors: ' + errs.join(' | '));
   await b.close(); srv.close();
 })().catch(e => { console.log('FAIL ' + e.stack); process.exitCode = 1; srv.close(); process.exit(1); });

@@ -18,6 +18,8 @@
 .tt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:88px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;color:var(--ink);font-weight:500;font-size:13px;line-height:1.2;text-align:center}
 .tt svg{color:var(--acc)}.tt .tsym{font-size:20px;font-weight:700;color:var(--acc)}.tt:active{background:var(--soft)}
 nav button b svg{display:block;margin:0 auto 2px}
+.ph .phb{width:40px;height:40px;padding:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:20px;margin-right:6px}
+.card.cont{display:flex;align-items:center;gap:10px;border:2px solid var(--acc)}.card.cont>div{flex:1}.card.cont button{flex:0 0 auto}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:2px 0 12px}.seg button{flex:1;background:transparent;padding:9px;border-radius:10px;font-weight:600;color:var(--mut)}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 #cvx{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column}
 #cvx .cvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--bg)}#cvx .cvh b{flex:1;text-align:center;font-size:16px;letter-spacing:.22em;text-transform:uppercase}#cvx .cvh span{width:44px}
@@ -2721,7 +2723,7 @@ function skSketchSvg(){
   for(i=0;i<n;i++)g+=skCorner(Q[i].x,Q[i].y,i,SK.sel&&SK.sel.t==='p'&&SK.sel.i===i,SK.pend===i);
   if(SK.closed&&SK.mode==='cross'&&SK.pend>=0){var pr=skPartners(SK.pend);for(i=0;i<n;i++)if(pr[i])g+='<circle class="skr" cx="'+Q[i].x.toFixed(1)+'" cy="'+Q[i].y.toFixed(1)+'" r="22" fill="none" stroke="var(--bad)" stroke-width="3.5"/>'}
   if(!SK.closed&&n>=3&&SK.mode==='draw')g+='<circle cx="'+Q[0].x.toFixed(1)+'" cy="'+Q[0].y.toFixed(1)+'" r="21" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 4"/>';
-  if(!n)g+='<text x="'+SKW/2+'" y="'+SKH/2+'" text-anchor="middle" font-size="16" fill="var(--mut)">'+(plOn()?'Touch here. The crosshair shows above your finger.':'Tap here to put corner 1')+'</text>';
+  if(!n)g+='<text x="'+SKW/2+'" y="'+SKH/2+'" text-anchor="middle" font-size="16" fill="var(--ink)" stroke="var(--card)" stroke-width="5" paint-order="stroke" font-weight="600">'+(plOn()?'Touch here. The crosshair shows above your finger.':'Tap here to put corner 1')+'</text>';
   if(SK.pc&&plOn()){var c=skS(SK.pc.x,SK.pc.y,v),cx=c.x.toFixed(1),cy=c.y.toFixed(1);
     g+='<g pointer-events="none"><circle cx="'+cx+'" cy="'+cy+'" r="15" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="var(--acc)"/>'
       +skLine({x:c.x-30,y:c.y},{x:c.x-9,y:c.y},'var(--acc)',2.5)+skLine({x:c.x+9,y:c.y},{x:c.x+30,y:c.y},'var(--acc)',2.5)
@@ -2764,7 +2766,8 @@ function skPanel(){
   var n=SK.pts.length,m=SK.mode,h='',r=SK.res,it=SK.sel;
   if(m==='draw'){
     h+='<div class="skt">'+(SK.closed?'The shape is closed. Use <b>Sides</b> to type the lengths, or <b>Move</b> to change the drawing.':!n?'<b>Step 1.</b> Tap the corners one by one round the plot, like on your paper sketch. <span class="mut">Pinch to zoom, drag empty space to move.</span>':n<3?'Corner '+n+' placed. Tap the next corner.':'Corner '+n+' placed. Keep tapping round the plot. When done, tap <b>corner 1</b> again or press Close shape.')+'</div>';
-    if(!SK.closed)h+='<div class="row"><button class="pri" id="skCl"'+(n>=3?'':' disabled')+'>Close shape</button>'+skPlBtn()+'</div>'+skPlHTML();
+    if(!SK.closed)h+='<div class="row"><button class="pri" id="skCl"'+(n>=3?'':' disabled')+'>Close shape</button>'+skPlBtn()+skMapBtn()+'</div>'+skPlHTML();
+    else h+='<div class="row">'+skMapBtn()+'</div>';
     if(!n)h+='<div class="row" style="margin-top:6px"><button id="skPh">📷 Start from a photo of the plan</button></div>';
   }else if(m==='len'){
     if(it&&(it.t==='s'||it.t==='c'))h+=skInHTML(it,'<button id="skNext" class="pri">Next ▶</button>')+skEstHTML(it)+'<div class="row" style="margin-top:6px"><button id="skPrev">◀ Back</button>'+(it.t==='c'?'<button id="skRm" class="danger">Remove cross</button>':'')+'</div>';
@@ -2790,6 +2793,7 @@ function skPanel(){
   var q=function(s){return $(s)};
   if(q('#skCl'))q('#skCl').onclick=skCloseShape;
   if(q('#skPh'))q('#skPh').onclick=skPhotoSheet;
+  if(q('#skMapB'))q('#skMapB').onclick=function(){if(!SK.map)skMapSheet();else{SK.map.on=!SK.map.on;skStore();skRender()}};
   if(q('#skPl'))q('#skPl').onclick=function(){SK.pl=!SK.pl;SK.pc=null;tlSet('skpl',SK.pl);skPanel();skPaint()};
   if(q('#skPlX'))q('#skPlX').onclick=function(){SK.pc=null;skPanel();skPaint()};
   if(q('#skPlAdd'))q('#skPlAdd').onclick=skPlAdd;
@@ -2857,6 +2861,7 @@ function skTurn(){
 }
 var SKOFF=70;
 function plOn(){return!!SK.pl&&((SK.mode==='draw'&&!SK.closed)||(SK.mode==='move'&&SK.sel&&SK.sel.t==='p'))}
+function skMapBtn(){var on=skMapOn();return'<button id="skMapB" aria-label="Satellite map behind the sketch" style="min-height:0;width:auto;padding:1px 9px;font-size:13px;margin:0 0 0 4px;display:inline-block;vertical-align:baseline"'+(on?' class="pri"':'')+'>Satellite '+(on?'On':'Off')+'</button>'}
 function skPlBtn(){return'<button id="skPl" aria-label="Point placer" style="min-height:0;width:auto;padding:1px 9px;font-size:13px;margin:0 0 0 4px;display:inline-block;vertical-align:baseline"'+(SK.pl?' class="pri"':'')+'>🎯 Placer '+(SK.pl?'On':'Off')+'</button>'}
 function skPlHTML(){
   var h='';
@@ -3430,7 +3435,7 @@ function planWaySheet(){
 function beginPlot(m){
   var d=S.draft,sk0=d.sk&&d.sk.pts&&d.sk.pts.length;
   var start=function(){
-    S.way='';
+    S.way='';S.homeTools=false;
     if(m==='sk')skOpen();
     else if(m==='photo'){skOpen();skPhotoSheet()}
     else if(m==='tape'){S.tab='measure';render();tapeSheet()}
@@ -3463,16 +3468,17 @@ function renderMeasure(){
   var d=S.draft,n=d.corners.length,an=anOf(d),busy=!!(S.cap||S.walk);
   var u0=S.settings.unit,way=draftWay(d),sk0=d.sk&&d.sk.pts&&d.sk.pts.length;
   var h='';
-  if(!way){
+  if(!way)S.homeTools=false;
+  if(!way||S.homeTools){
     // ---- nothing in progress: one big button, then the saved plots
     var hplRow=function(p){return'<button class="hpl" data-id="'+p.id+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.place||'No place')+' · '+fdate(p.ts)+'</small></span><span class="hpa">'+fa(p.area,u0)+' <small>'+UNIT[u0].l+'</small></span></button>'};
-    h='<div class="tgh">Land</div><div class="tg"><button class="tt" id="bNewPlot" data-mt="land">'+icoSvg('land')+'<span>Measure land</span></button><button class="tt" id="hpPlots">'+icoSvg('plots')+'<span>My plots</span></button><button class="tt" id="hpMap">'+icoSvg('map')+'<span>Satellite map</span></button></div>'
+    h=(way?'<div class="card cont"><div><b>Plot in progress</b><div class="mut small">'+({gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way])+(n?' &middot; '+n+' point'+(n===1?'':'s'):'')+' &middot; not saved yet</div></div><button class="pri" id="bCont">Continue</button></div>':'')+'<div class="tgh">Land</div><div class="tg"><button class="tt" id="bNewPlot" data-mt="land">'+icoSvg('land')+'<span>Measure land</span></button><button class="tt" id="hpPlots">'+icoSvg('plots')+'<span>My plots</span></button><button class="tt" id="hpMap">'+icoSvg('map')+'<span>Satellite map</span></button></div>'
       +(S.plots.length?'<div class="card hs" style="margin-top:4px"><div class="hsh"><b>Your plots</b> <span class="mut small">('+S.plots.length+')</span>'+(S.plots.length>3?'<button class="lnk hsv" id="hplAll">See all &rsaquo;</button>':'')+'</div>'+S.plots.slice(0,3).map(hplRow).join('')+'</div>':'')
       +backupCard()+homeGroups();
   }else{
     // ---- a plot in progress: how it is going, then the result and what to do next
     var wayName={gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way];
-    var top='<div class="ph"><div><b>Plot in progress</b><div class="mut small">'+wayName+(n?' &middot; '+n+' point'+(n===1?'':'s'):'')+(n||sk0?' &middot; <b>not saved yet</b>':'')+'</div></div>'+(busy?'':(n||sk0?'<button id="bNewPlot">New plot</button>':'<button id="bWayX">Cancel</button>'))+'</div>';
+    var top='<div class="ph"><button id="bHome" class="phb" aria-label="Back to Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><b>Plot in progress</b><div class="mut small">'+wayName+(n?' &middot; '+n+' point'+(n===1?'':'s'):'')+(n||sk0?' &middot; <b>not saved yet</b>':'')+'</div></div>'+(busy?'':(n||sk0?'<button id="bNewPlot">New plot</button>':'<button id="bWayX">Cancel</button>'))+'</div>';
     var nxt=busy?'':an&&way==='gps'?'<div class="next">&#128073; '+n+' corners taken. Stand on the next corner and press <b>Capture corner '+(n+1)+'</b>. When all corners are done, press <b>Save plot</b>.</div>'
       :an?'<div class="next">&#9989; <b>Area is ready.</b> Save the plot, or fix it with the buttons below.</div>'
       :way==='gps'&&!n?'<div class="next">&#128073; Stand on the first corner and press <b>Capture corner 1</b>.</div>'
@@ -3548,6 +3554,8 @@ function renderMeasure(){
   document.querySelectorAll('.hpl').forEach(function(b){b.onclick=function(){S.viewId=b.dataset.id;S.tab='plots';render()}});
   if(q('#hplAll'))q('#hplAll').onclick=function(){S.viewId=null;S.kind='';S.filter='';S.tab='plots';render()};
   if(q('#bNewPlot'))q('#bNewPlot').onclick=newPlotSheet;
+  if(q('#bHome'))q('#bHome').onclick=function(){S.homeTools=true;renderMeasure();window.scrollTo(0,0)};
+  if(q('#bCont'))q('#bCont').onclick=function(){S.homeTools=false;renderMeasure();window.scrollTo(0,0)};
   if(q('#hpPlots'))q('#hpPlots').onclick=function(){S.viewId=null;S.kind='';S.filter='';S.tab='plots';render()};
   if(q('#hpMap'))q('#hpMap').onclick=function(){M.view=null;S.tab='map';render()};
   if(q('#bWayX'))q('#bWayX').onclick=function(){S.way='';renderMeasure()};
@@ -4331,7 +4339,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v49 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v50 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -4390,6 +4398,7 @@ function appBack(){
   if(S.tab==='map'&&M.mv&&$('#mvDone')){$('#mvDone').click();return true}
   if(S.tab==='map'&&M.edit&&$('#eDone')){$('#eDone').click();return true}
   if(S.tab==='map'&&M.view&&$('#mBack')){$('#mBack').click();return true}
+  if(S.tab==='measure'&&draftWay(S.draft)&&!S.homeTools&&!S.cap&&!S.walk){S.homeTools=true;renderMeasure();return true}
   if(S.tab!=='measure'){leaveModes();S.tab='measure';S.viewId=null;M.view=null;render();return true}
   return false;
 }
