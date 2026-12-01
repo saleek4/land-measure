@@ -2791,13 +2791,13 @@ function skPanel(){
   }
   $('#skPanel').innerHTML=h;
   var q=function(s){return $(s)};
-  if(q('#skCl'))q('#skCl').onclick=skCloseShape;
+  if(q('#skCl'))tap1(q('#skCl'),skCloseShape);
   if(q('#skPh'))q('#skPh').onclick=skPhotoSheet;
   if(q('#skMapB'))q('#skMapB').onclick=function(){if(!SK.map)skMapSheet();else{SK.map.on=!SK.map.on;skStore();skRender()}};
   if(q('#skPl'))q('#skPl').onclick=function(){SK.pl=!SK.pl;SK.pc=null;tlSet('skpl',SK.pl);skPanel();skPaint()};
-  if(q('#skPlX'))q('#skPlX').onclick=function(){SK.pc=null;skPanel();skPaint()};
-  if(q('#skPlAdd'))q('#skPlAdd').onclick=skPlAdd;
-  if(q('#skPlMv'))q('#skPlMv').onclick=skPlMove;
+  if(q('#skPlX'))tap1(q('#skPlX'),function(){SK.pc=null;skPanel();skPaint()});
+  if(q('#skPlAdd'))tap1(q('#skPlAdd'),skPlAdd);
+  if(q('#skPlMv'))tap1(q('#skPlMv'),skPlMove);
   if(q('#skOne'))q('#skOne').onclick=function(){if(!SK.sel||SK.sel.t!=='p')return;var i=SK.sel.i;skPush();SK.pts=SK.pts.slice(i).concat(SK.pts.slice(0,i));SK.sel={t:'p',i:0};skAfter()};
   if(q('#skEst'))q('#skEst').onclick=skEstimate;
   if(q('#skAr'))q('#skAr').onclick=function(){var it=SK.sel;if(!it||!(it.t==='s'||it.t==='c'))return;arRun(function(m){var k=skLenKey(it),v=SK.u==='ft'?m*FT:m;SK.L[k]=(Math.round(v*100)/100).toString();if(SK.est[k])delete SK.est[k];skStore();skRender()})};
@@ -2862,6 +2862,8 @@ function skTurn(){
 var SKOFF=70;
 function plOn(){return!!SK.pl&&((SK.mode==='draw'&&!SK.closed)||(SK.mode==='move'&&SK.sel&&SK.sel.t==='p'))}
 function skMapBtn(){var on=skMapOn();return'<button id="skMapB" aria-label="Satellite map behind the sketch" style="min-height:0;width:auto;padding:1px 9px;font-size:13px;margin:0 0 0 4px;display:inline-block;vertical-align:baseline"'+(on?' class="pri"':'')+'>Satellite '+(on?'On':'Off')+'</button>'}
+// one tap is enough: on iPhone, right after the canvas redraws the panel, the first tap on a new button may not give a click, so act on the finger lift too (once)
+function tap1(b,fn){var t=0;b.addEventListener('pointerup',function(e){if(e.pointerType==='mouse'||b.disabled)return;t=Date.now();e.preventDefault();fn()});b.onclick=function(){if(Date.now()-t<700)return;fn()}}
 function skPlBtn(){return'<button id="skPl" aria-label="Point placer" style="min-height:0;width:auto;padding:1px 9px;font-size:13px;margin:0 0 0 4px;display:inline-block;vertical-align:baseline"'+(SK.pl?' class="pri"':'')+'>🎯 Placer '+(SK.pl?'On':'Off')+'</button>'}
 function skPlHTML(){
   var h='';
@@ -4340,7 +4342,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v51 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v52 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};

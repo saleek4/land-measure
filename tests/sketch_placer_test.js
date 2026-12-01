@@ -59,6 +59,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   // the choice is remembered
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('lm.tools.v1') || '{}').skpl);
   ok(kept === true, 'placer choice is remembered');
+  // a finger tap (touch) on Add point here adds exactly one point, the first time
+  await page.evaluate(() => localStorage.removeItem('lm.draft.v1')); await page.reload(); await page.waitForTimeout(400);
+  await TH.startWay(page, 'sk'); await page.waitForSelector('#skSvg'); await page.waitForTimeout(200);
+  const bx = await page.locator('#skSvg').boundingBox();
+  await page.touchscreen.tap(bx.x + 180, bx.y + 260); await page.waitForTimeout(200);
+  await page.tap('#skPlAdd'); await page.waitForTimeout(250);
+  const n1 = await page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1')).sk.pts.length);
+  ok(n1 === 1, 'one finger tap on Add point here adds one point, got ' + n1);
   ok(errs.length === 0, 'no page errors ' + errs.join('|'));
   await page.screenshot({ path: TH.shot('sk_placer.png') });
   await b.close(); srv.close();
