@@ -30,7 +30,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   ok(JSON.stringify(heads) === JSON.stringify(['Your plots']), 'Home has just the saved plots under the Land tiles: ' + heads.join(' / '));
   ok(!(await page.$('#bCap')) && !(await page.$('#bTape')) && !(await page.$('#bSketch')) && !(await page.$('#bPlanPhoto')) && !(await page.$('.hsv[data-kind]')), 'the old section buttons are gone from Home');
   ok((await page.$$('.hpl')).length === 3 && await page.$('#hplAll') !== null, 'Your plots shows the last 3 and a See all link');
-  await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150); ok(await page.$('#bConv') !== null && (await page.$$('#app button[data-cv]')).length >= 10, 'the unit converter has its own Convert tab'); await home();
+  await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150); ok(await page.$('#bConv') !== null && (await page.$$('#app button[data-cv]')).length >= 9, 'the unit converter has its own Convert tab'); await home();
   ok(await page.$('nav button[data-tab=more]').then(e => e.innerText()).then(t => /Settings/.test(t)), 'the last tab is called Settings');
 
   // ---- See all -> Plots tab, with the way filter

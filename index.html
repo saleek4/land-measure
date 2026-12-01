@@ -18,6 +18,21 @@
 .tt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:88px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;color:var(--ink);font-weight:500;font-size:13px;line-height:1.2;text-align:center}
 .tt svg{color:var(--acc)}.tt .tsym{font-size:20px;font-weight:700;color:var(--acc)}.tt:active{background:var(--soft)}
 nav button b svg{display:block;margin:0 auto 2px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:2px 0 12px}.seg button{flex:1;background:transparent;padding:9px;border-radius:10px;font-weight:600;color:var(--mut)}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#cvx{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}
+#cvx .cvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--line);background:var(--bg)}#cvx .cvh b{flex:1;text-align:center;font-size:17px;letter-spacing:.02em}#cvx .cvh span{width:44px}
+#cvx .cvh button{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:22px;color:var(--ink)}
+#cvx .cvb{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);align-content:start;-webkit-overflow-scrolling:touch}#cvx .cvc{border-bottom:1px solid var(--line)}#cvx .cvc:nth-child(odd){border-right:1px solid var(--line)}
+#cvx .cvc{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n n" "v s";gap:2px 6px;text-align:left;border-radius:0;background:var(--card);padding:10px 12px;min-height:74px;font-weight:400;color:var(--ink)}
+#cvx .cvn2{grid-area:n;font-size:14px;font-weight:600}#cvx .cvv{grid-area:v;font-size:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}#cvx .cvs{grid-area:s;font-size:13px;color:var(--mut);align-self:end}
+#cvx .cvc.on{background:var(--acc);color:var(--accInk)}#cvx .cvc.on .cvs{color:var(--accInk);opacity:.85}#cvx .cvc.two{background:var(--soft)}
+#cvx .cvx2{grid-column:1/-1;background:var(--card);padding:10px 12px;font-size:13px;color:var(--mut)}
+#cvx .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#cvx .kp button{height:54px;font-size:22px;font-weight:600;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:0}#cvx .kp button.pri{background:var(--acc);color:var(--accInk);font-size:17px;border:0}
+#cvx .kp button[data-k=back],#cvx .kp button[data-k=clr],#cvx .kp button[data-k=neg],#cvx .kp button[data-k=swap]{background:var(--soft);border:0}
+#sheet{position:relative}.shx{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;border-radius:20px;font-size:24px;line-height:1;background:var(--soft);color:var(--mut);z-index:2}
+#sheet>h3:first-of-type{padding-right:44px}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -1131,7 +1146,8 @@ function quality(rel){return rel<=0.01?{t:'Good',c:'good',d:'about ±1% or bette
 var toastT=null;
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},2800)}
 var TOOLX=null;function toolStop(){if(TOOLX){var f=TOOLX;TOOLX=null;try{f()}catch(e){}}}
-function sheet(html){toolStop();$('#sheet').innerHTML=html;$('#ov').classList.add('on')}
+function sheet(html){toolStop();$('#sheet').innerHTML='<button class="shx" aria-label="Close">&times;</button>'+html;$('#ov').classList.add('on')}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sheet .shx'))closeSheet()});
 function closeSheet(){toolStop();var f=typeof M!=='undefined'&&M&&M.fit;if(f)M.fit=null;$('#ov').classList.remove('on');$('#sheet').innerHTML='';if(f&&typeof scheduleDraw==='function')scheduleDraw()}
 $('#ov').addEventListener('click',function(e){if(e.target===this)closeSheet()});
 function choose(title,msg,opts){return new Promise(function(res){
@@ -4102,13 +4118,6 @@ var MGROUPS=[['Measure',['compass','level','plumb','height','ar','ruler','angle'
 function toolTile(t){return'<button class="tt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+'>'+icoSvg(t.id)+'<span>'+esc(t.n)+'</span></button>'}
 function homeGroups(){var by={};MTOOLS.forEach(function(t){by[t.id]=t});
   return MGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(id){return by[id]}).map(function(id){return toolTile(by[id])}).join('')+'</div>'}).join('')}
-var CVSYM={land:'cent',length:'m',angle:'°',volume:'L',weight:'kg',temp:'°C',power:'W',energy:'kWh',elec:'V·A',pressure:'bar',speed:'km/h',time:'h',data:'GB',dspeed:'Mbps',force:'N',torque:'N·m',fuel:'km/L',gauge:'AWG'};
-function renderConv(){
-  var all=['land'].concat(Object.keys(CONVCAT));
-  $('#app').innerHTML='<div class="tgh" style="margin-top:2px">Convert units</div><div class="tg">'+all.map(function(c){return'<button class="tt"'+(c==='land'?' id="bConv"':' data-cv="'+c+'"')+'><b class="tsym">'+esc(CVSYM[c]||'?')+'</b><span>'+(c==='land'?'Land area':esc(CONVCAT[c].t))+'</span></button>'}).join('')+'</div>';
-  $('#bConv').onclick=function(){convSheet()};
-  document.querySelectorAll('#app button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
-}
 var MTOOLS=[
   {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
   {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'\ud83d\udcd0',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
@@ -4203,6 +4212,68 @@ function convOther(cat){
   $('#cvV').oninput=draw;$('#cvU').onchange=draw;$('#cvOk').onclick=closeSheet;draw();
   document.querySelectorAll('#cvCat button').forEach(function(b){b.onclick=function(){convSheet(b.dataset.c)}});
 }
+// ---------- Convert tab: Main / All (grouped) and a full-screen converter with its own keypad ----------
+var CVICO={land:ICO.land,length:ICO.ruler,angle:ICO.angle,
+  volume:'M7 3h10M8 3v6l-4 9a2 2 0 0 0 1.8 3h12.4a2 2 0 0 0 1.8-3l-4-9V3M6 14h12',
+  weight:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',temp:'M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0zM12 9v6',
+  power:'M13 2L4 14h7l-1 8 9-12h-7z',energy:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 2 0-2-1-3 0-5z',
+  elec:'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',pressure:ICO.baro,speed:'M4 16a8 8 0 1 1 16 0M12 16l4-5',time:ICO.clock,
+  data:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  dspeed:ICO.speed,force:'M12 3v12M7 10l5 5 5-5M5 20h14',torque:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z',
+  fuel:'M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 9h6M14 8l3 3v7a1.5 1.5 0 0 0 3 0V9l-3-3',gauge:'M3 12c3-6 6 6 9 0s6 6 9 0'};
+var CVMAIN=['land','length','weight','temp','volume','speed','time','data','fuel'];
+var CVGROUPS=[['Land and size',['land','length','angle','volume']],['Everyday',['weight','temp','speed','time','fuel']],['Power and electric',['power','energy','elec','pressure','force','torque','gauge']],['Phone and internet',['data','dspeed']]];
+function cvName(c){return c==='land'?'Land area':CONVCAT[c]?CONVCAT[c].t:c}
+function cvTile(c){var d=CVICO[c]||'';return'<button class="tt"'+(c==='land'?' id="bConv"':'')+' data-cv="'+c+'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"></path></svg><span>'+esc(cvName(c))+'</span></button>'}
+function renderConv(){
+  var seg=S.cvSeg||'main';
+  var h='<div class="seg" id="cvSeg"><button data-s="main"'+(seg==='main'?' class="on"':'')+'>Main</button><button data-s="all"'+(seg==='all'?' class="on"':'')+'>All</button></div>';
+  if(seg==='main')h+='<div class="tg">'+CVMAIN.map(cvTile).join('')+'</div>';
+  else h+=CVGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(c){return c==='land'||CONVCAT[c]}).map(cvTile).join('')+'</div>'}).join('');
+  $('#app').innerHTML=h;
+  document.querySelectorAll('#cvSeg button').forEach(function(b){b.onclick=function(){S.cvSeg=b.dataset.s;renderConv()}});
+  document.querySelectorAll('#app button[data-cv]').forEach(function(b){b.onclick=function(){convFull(b.dataset.cv)}});
+}
+var CVSYMU={inch:'in',galus:'gal US',galuk:'gal UK',m3:'m³',ft3:'ft³',in3:'in³',kmL:'km/L',l100:'L/100km',mpgus:'mpg US',mpguk:'mpg UK',miL:'mi/L',MBs:'MB/s',KBs:'KB/s',arcmin:'′',arcsec:'″',deg:'°',nmi:'NM',C:'°C',F:'°F',furlong:'fur',chain:'ch'};
+function cvUnits(cat){
+  if(cat==='land')return Object.keys(UNIT).map(function(k){return{k:k,n:UNIT[k].n,s:UNIT[k].l}});
+  var U=CONVCAT[cat].u;return Object.keys(U).map(function(k){return{k:k,n:U[k][0],s:CVSYMU[k]||(k.length<=5?k:'')}})}
+function cvConv(cat,x,from,to){return cat==='land'?UNIT[to].f(toSqm(x,from)):convVal(cat,x,from,to)}
+function cvShow(v){if(!isFinite(v))return'–';var s=convNum(v);if(/e/.test(s))return s;var p=s.split('.'),neg=p[0][0]==='-',i=p[0].replace('-','');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return(neg?'-':'')+i+(p[1]?'.'+p[1]:'')}
+function cvRaw(v){if(!isFinite(v))return'';var s=convNum(v);return/e/.test(s)?String(+v.toPrecision(8)):s}
+var CVX=null;
+function convFull(cat){
+  if(cat==='gauge'||cat==='elec')return convSheet(cat);
+  if(cat!=='land'&&!CONVCAT[cat])cat='land';
+  var us=cvUnits(cat),o=cat==='land'?{v:CONV.v,u:CONV.u}:(CONV.o[cat]||(CONV.o[cat]={v:'1',u:us[0].k}));
+  var a=us.some(function(u){return u.k===o.u})?o.u:us[0].k,b=o.b&&o.b!==a&&us.some(function(u){return u.k===o.b})?o.b:(us[1]||us[0]).k;
+  CVX={cat:cat,us:us,a:a,b:b,s:String(o.v==null?'1':o.v),o:o};
+  var el=$('#cvx');if(!el){el=document.createElement('div');el.id='cvx';document.body.appendChild(el)}
+  var keys=[['7'],['8'],['9'],['back','⌫','Delete one digit'],['4'],['5'],['6'],['clr','C','Clear'],['1'],['2'],['3'],['neg','±','Plus or minus'],['swap','⇄','Swap the two units'],['0'],['.'],['done','Done','Close']];
+  el.innerHTML='<div class="cvh"><button id="cvxB" aria-label="Back">'+'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>'+'</button><b>'+esc(cvName(cat))+'</b><span></span></div>'
+    +'<div class="cvb" id="cvxL"></div>'
+    +'<div class="kp">'+keys.map(function(k){return'<button data-k="'+k[0]+'"'+(k[2]?' aria-label="'+k[2]+'"':'')+(k[0]==='done'?' class="pri"':'')+'>'+(k[1]||k[0])+'</button>'}).join('')+'</div>';
+  el.style.display='flex';document.body.style.overflow='hidden';
+  $('#cvxB').onclick=convFullClose;
+  el.querySelectorAll('.kp button').forEach(function(b){b.onclick=function(){cvKey(b.dataset.k)}});
+  cvDraw();
+}
+function convFullClose(){var el=$('#cvx');if(el)el.style.display='none';document.body.style.overflow='';CVX=null}
+function cvSave(){var X=CVX;if(!X)return;if(X.cat==='land'){CONV.v=X.s;CONV.u=X.a}else{X.o.v=X.s;X.o.u=X.a;X.o.b=X.b}}
+function cvKey(k){var X=CVX;if(!X)return;var s=X.s;
+  if(k==='done'){convFullClose();return}
+  if(k==='back')s=s.slice(0,-1);else if(k==='clr')s='';
+  else if(k==='neg'){if(X.cat==='temp'||X.cat==='angle')s=s[0]==='-'?s.slice(1):'-'+s}
+  else if(k==='swap'){var x=parseFloat(s),t=X.a;if(isFinite(x))s=cvRaw(cvConv(X.cat,x,X.a,X.b));X.a=X.b;X.b=t}
+  else if(k==='.'){if(s.indexOf('.')<0)s=(s===''||s==='-'?s+'0':s)+'.'}
+  else if(/^\d$/.test(k)){if(s.replace(/[-.]/g,'').length<14)s=(s==='0'?'':s==='-0'?'-':s)+k}
+  X.s=s;cvSave();cvDraw()}
+function cvDraw(){var X=CVX;if(!X)return;var x=parseFloat(X.s),ok=X.s!==''&&isFinite(x);
+  $('#cvxL').innerHTML=X.us.map(function(u){var on=u.k===X.a,two=u.k===X.b;
+    var val=on?(X.s===''?'0':X.s.replace(/^(-?)(\d+)/,function(m,sg,d){return sg+d.replace(/\B(?=(\d{3})+(?!\d))/g,',')})):ok?cvShow(cvConv(X.cat,x,X.a,u.k)):'';
+    return'<button class="cvc'+(on?' on':two?' two':'')+'" data-u="'+u.k+'"><span class="cvn2">'+esc(u.n)+'</span><span class="cvv">'+val+'</span><span class="cvs">'+esc(u.s)+'</span></button>'}).join('')
+    +(X.cat==='land'&&ok?(function(){var k=haAre(toSqm(x,X.a));return'<div class="cvx2">Hectare · Are · sq m: <b>'+k.ha+' Ha '+k.are+' Ar '+k.m2.toFixed(1)+' m²</b></div>'})():'');
+  $('#cvxL').querySelectorAll('.cvc').forEach(function(b){b.onclick=function(){var k=b.dataset.u;if(k===X.a)return;var xx=parseFloat(X.s);if(X.s!==''&&isFinite(xx))X.s=cvRaw(cvConv(X.cat,xx,X.a,k));X.b=X.a;X.a=k;cvSave();cvDraw()}})}
 function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
@@ -4219,7 +4290,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v47 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v48 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -4268,16 +4339,24 @@ window.addEventListener('online',function(){syncSoon()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&sbOn()&&AC.u&&Date.now()-SY.last>12e4)syncSoon()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
 // Android back button (only inside the Capacitor app): close what is open, step back, and leave the app from Home
-function androidBack(){
-  var P=capP();
-  if($('#ov').classList.contains('on')){closeSheet();return}
-  if(SK.open){skShut();return}
-  if(S.tab==='plots'&&S.viewId){S.viewId=null;renderPlots();return}
-  if(S.tab==='map'&&M.mv&&$('#mvDone')){$('#mvDone').click();return}
-  if(S.tab==='map'&&M.edit&&$('#eDone')){$('#eDone').click();return}
-  if(S.tab!=='measure'){S.tab='measure';render();return}
-  if(P&&P.App&&P.App.exitApp)P.App.exitApp();
+// one Back for everything: the phone's back button / swipe (web: history guard, Android app: backButton) closes the top layer first
+function appBack(){
+  var r=document.getElementById('rl');if(r){r.remove();return true}
+  if($('#cvx')&&$('#cvx').style.display==='flex'){convFullClose();return true}
+  if($('#ov').classList.contains('on')){closeSheet();return true}
+  if(SK.open){skShut();return true}
+  if(S.tab==='plots'&&S.viewId){S.viewId=null;renderPlots();return true}
+  if(S.tab==='map'&&M.mv&&$('#mvDone')){$('#mvDone').click();return true}
+  if(S.tab==='map'&&M.edit&&$('#eDone')){$('#eDone').click();return true}
+  if(S.tab==='map'&&M.view&&$('#mBack')){$('#mBack').click();return true}
+  if(S.tab!=='measure'){leaveModes();S.tab='measure';S.viewId=null;M.view=null;render();return true}
+  return false;
 }
+function androidBack(){var P=capP();if(appBack())return;if(P&&P.App&&P.App.exitApp)P.App.exitApp()}
+var BKG=false;
+function backArm(){if(capP()||BKG||!window.history||!history.pushState)return;try{history.pushState({lmBack:1},'');BKG=true}catch(e){}}
+window.addEventListener('popstate',function(){if(capP())return;BKG=false;if(appBack())backArm()});
+document.addEventListener('click',function(){setTimeout(backArm,0)},true);
 try{var CP=capP();if(CP&&CP.App&&CP.App.addListener)CP.App.addListener('backButton',androidBack)}catch(e){}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 // auto-start GPS if the user has used the app before (permission already granted)
