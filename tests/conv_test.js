@@ -25,6 +25,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto('http://localhost:8819/'); await page.waitForTimeout(500);
+  await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150);
   await page.click('button[data-cv=length]'); await page.waitForSelector('#cvV');
   await page.fill('#cvV', '100'); await page.selectOption('#cvU', { value: 'ft' }); await page.waitForTimeout(100);
   ok((await page.innerText('#cvOut tr[data-u="m"] td:last-child')) === '30.48', 'Home Distance chip: 100 ft = 30.48 m');

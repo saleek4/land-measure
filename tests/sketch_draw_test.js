@@ -37,9 +37,9 @@ const crs = [[0, 2], [2, 4], [4, 6], [0, 6], [0, 4]];
 
   // ---- Home: three big ways to start, all visible without scrolling
   const vis = async (sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - 60; }).catch(() => false);
-  ok(await vis('#bNewPlot') && await vis('.hero'), 'Home: one big "Measure a new plot" button on the first screen');
+  ok(await vis('#bNewPlot'), 'Home: the Measure land tile is on the first screen');
   ok(/Home/.test(await page.innerText('nav button[data-tab=measure]')), 'bottom tab is called Home');
-  ok(/Measure a plot/.test(await page.innerText('.hero')), 'Home tells you what to do first');
+  ok(/Measure land/.test(await page.innerText('#bNewPlot')), 'Home tile says Measure land');
 
   // ---- open the sketch
   await TH.startWay(page, 'sk'); await page.waitForSelector('#skSvg');

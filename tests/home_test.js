@@ -25,12 +25,12 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   const base = { name: '', place: '', notes: '', mode: 'corners', holes: [], rec: null, tape: null };
 
   // ---- Home with nothing in progress: one big button, then the saved plots
-  ok(/Measure a new plot/.test(await page.innerText('#bNewPlot')) && await page.isVisible('#bNewPlot'), 'Home has one big Measure a new plot button');
+  ok(/Measure land/.test(await page.innerText('#bNewPlot')) && await page.isVisible('#bNewPlot'), 'Home has a Measure land tile');
   const heads = await page.$$eval('#app .hsh b', a => a.map(e => e.textContent.trim()));
-  ok(JSON.stringify(heads) === JSON.stringify(['Your plots']), 'Home has just the saved plots under the button: ' + heads.join(' / '));
+  ok(JSON.stringify(heads) === JSON.stringify(['Your plots']), 'Home has just the saved plots under the Land tiles: ' + heads.join(' / '));
   ok(!(await page.$('#bCap')) && !(await page.$('#bTape')) && !(await page.$('#bSketch')) && !(await page.$('#bPlanPhoto')) && !(await page.$('.hsv[data-kind]')), 'the old section buttons are gone from Home');
   ok((await page.$$('.hpl')).length === 3 && await page.$('#hplAll') !== null, 'Your plots shows the last 3 and a See all link');
-  ok(await page.$('#bConv') !== null, 'the unit converter is one tap away on Home');
+  await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150); ok(await page.$('#bConv') !== null && (await page.$$('#app button[data-cv]')).length >= 10, 'the unit converter has its own Convert tab'); await home();
   ok(await page.$('nav button[data-tab=more]').then(e => e.innerText()).then(t => /Settings/.test(t)), 'the last tab is called Settings');
 
   // ---- See all -> Plots tab, with the way filter
@@ -68,7 +68,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   ok(await page.isVisible('#bCap') && await tab() === 'measure' && /Plot in progress/.test(await page.innerText('#app')) && /GPS on the land/.test(await page.innerText('.ph')), 'I am on the land shows the GPS capture button');
   ok(/Capture corner 1/.test(await page.innerText('#bCap')) && await page.isVisible('#bWayX') && await page.isVisible('#mmc'), 'with the first corner to take, the small map and a Cancel button are shown');
   await page.click('#bWayX'); await page.waitForTimeout(150);
-  ok(await page.isVisible('.hero') && !(await page.$('#bCap')), 'Cancel goes back to the plain Home');
+  ok(await page.isVisible('#bNewPlot') && !(await page.$('#bCap')), 'Cancel goes back to the plain Home');
 
   // ---- a plot in progress: Save, name, and the What next? buttons
   const d = { ...base, name: 'Half done', corners: cor('gps') };

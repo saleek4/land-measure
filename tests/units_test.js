@@ -35,7 +35,7 @@ const cor = [[lat0, lon0], [lat0 + dLat, lon0], [lat0 + dLat, lon0 + dLon], [lat
   await page.goto('http://localhost:8811/'); await page.waitForTimeout(500);
   const txt = (s) => page.innerText(s);
   // converter on Home
-  ok(await page.$('#bConv') !== null, 'Home has a Unit converter link');
+  await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150); ok(await page.$('#bConv') !== null, 'Convert tab has the land unit converter');
   await page.click('#bConv'); await page.waitForSelector('#cvV');
   ok(/1 cent/.test('1 cent') && (await page.$$('#cvOut tr[data-u]')).length === Object.keys(f.UNIT).length, 'converter lists every unit');
   await page.fill('#cvV', '2'); await page.selectOption('#cvU', { value: 'acre' }); await page.waitForTimeout(100);
