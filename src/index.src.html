@@ -19,17 +19,26 @@
 .tt svg{color:var(--acc)}.tt .tsym{font-size:20px;font-weight:700;color:var(--acc)}.tt:active{background:var(--soft)}
 nav button b svg{display:block;margin:0 auto 2px}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:2px 0 12px}.seg button{flex:1;background:transparent;padding:9px;border-radius:10px;font-weight:600;color:var(--mut)}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-#cvx{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}
-#cvx .cvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--line);background:var(--bg)}#cvx .cvh b{flex:1;text-align:center;font-size:17px;letter-spacing:.02em}#cvx .cvh span{width:44px}
+#cvx{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column}
+#cvx .cvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--bg)}#cvx .cvh b{flex:1;text-align:center;font-size:16px;letter-spacing:.22em;text-transform:uppercase}#cvx .cvh span{width:44px}
 #cvx .cvh button{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:22px;color:var(--ink)}
-#cvx .cvb{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);align-content:start;-webkit-overflow-scrolling:touch}#cvx .cvc{border-bottom:1px solid var(--line)}#cvx .cvc:nth-child(odd){border-right:1px solid var(--line)}
-#cvx .cvc{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n n" "v s";gap:2px 6px;text-align:left;border-radius:0;background:var(--card);padding:10px 12px;min-height:74px;font-weight:400;color:var(--ink)}
-#cvx .cvn2{grid-area:n;font-size:14px;font-weight:600}#cvx .cvv{grid-area:v;font-size:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}#cvx .cvs{grid-area:s;font-size:13px;color:var(--mut);align-self:end}
-#cvx .cvc.on{background:var(--acc);color:var(--accInk)}#cvx .cvc.on .cvs{color:var(--accInk);opacity:.85}#cvx .cvc.two{background:var(--soft)}
-#cvx .cvx2{grid-column:1/-1;background:var(--card);padding:10px 12px;font-size:13px;color:var(--mut)}
-#cvx .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
-#cvx .kp button{height:54px;font-size:22px;font-weight:600;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:0}#cvx .kp button.pri{background:var(--acc);color:var(--accInk);font-size:17px;border:0}
-#cvx .kp button[data-k=back],#cvx .kp button[data-k=clr],#cvx .kp button[data-k=neg],#cvx .kp button[data-k=swap]{background:var(--soft);border:0}
+#cvx .whs{display:grid;grid-template-columns:1fr 1fr;column-gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#cvx .whl{background:var(--card);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:5px 10px}
+#cvx .whw{position:relative;height:300px;background:var(--card);overflow:hidden}
+#cvx .wband{position:absolute;left:0;right:0;top:120px;height:60px;background:var(--soft);pointer-events:none}
+#cvx .wband.a{background:var(--acc)}
+#cvx .wh{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}#cvx .wh::-webkit-scrollbar{display:none}
+#cvx .wpad{height:120px}
+#cvx .wr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"v v" "n s";align-content:center;column-gap:6px;width:100%;height:60px;padding:4px 10px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;color:var(--ink);scroll-snap-align:center;font-weight:400}
+#cvx .wr .wv{grid-area:v;text-align:right;font-size:0;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cvx .wr .wn{grid-area:n;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cvx .wr .ws{grid-area:s;font-size:13px;color:var(--mut);align-self:end}
+#cvx .wr.mid{border-bottom-color:transparent}#cvx .wr.mid .wv{font-size:24px;font-weight:600}#cvx .wr.mid .wn{font-size:12px;font-weight:500}
+#cvwA .wr.mid,#cvwA .wr.mid .ws{color:var(--accInk)}
+#cvx .cvx2{background:var(--card);padding:8px 12px;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line)}
+#cvx .kp{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);min-height:230px}
+#cvx .kp button{font-size:24px;font-weight:600;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+#cvx .kp button[data-k=back],#cvx .kp button[data-k=clr],#cvx .kp button[data-k=neg],#cvx .kp button[data-k=swap],#cvx .kp button[data-k=set]{background:var(--soft);border:0;font-size:20px}
+#cvx .kp button[data-k=clr]{color:var(--bad)}
 #sheet{position:relative}.shx{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;border-radius:20px;font-size:24px;line-height:1;background:var(--soft);color:var(--mut);z-index:2}
 #sheet>h3:first-of-type{padding-right:44px}
 
@@ -4212,7 +4221,7 @@ function convOther(cat){
   $('#cvV').oninput=draw;$('#cvU').onchange=draw;$('#cvOk').onclick=closeSheet;draw();
   document.querySelectorAll('#cvCat button').forEach(function(b){b.onclick=function(){convSheet(b.dataset.c)}});
 }
-// ---------- Convert tab: Main / All (grouped) and a full-screen converter with its own keypad ----------
+// ---------- Convert tab: Main / All (grouped) and a two-wheel converter (left = from, right = to) with its own keypad ----------
 var CVICO={land:ICO.land,length:ICO.ruler,angle:ICO.angle,
   volume:'M7 3h10M8 3v6l-4 9a2 2 0 0 0 1.8 3h12.4a2 2 0 0 0 1.8-3l-4-9V3M6 14h12',
   weight:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',temp:'M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0zM12 9v6',
@@ -4221,59 +4230,91 @@ var CVICO={land:ICO.land,length:ICO.ruler,angle:ICO.angle,
   data:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
   dspeed:ICO.speed,force:'M12 3v12M7 10l5 5 5-5M5 20h14',torque:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z',
   fuel:'M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 9h6M14 8l3 3v7a1.5 1.5 0 0 0 3 0V9l-3-3',gauge:'M3 12c3-6 6 6 9 0s6 6 9 0'};
-var CVMAIN=['land','length','weight','temp','volume','speed','time','data','fuel'];
+// every unit: [key, name, symbol, size in the base unit]. Temperature and fuel use their own maths.
+var CVU={
+  land:{t:'Area',u:[['cent','Cent (dismil)','cent',40.468564224],['sqft','Square Feet','ft²',0.09290304],['sqm','Square Meter','m²',1],['acre','Acre','acre',4046.8564224],['hectare','Hectare','ha',10000],['are','Are','a',100],['guntha','Guntha (1089 sq ft)','guntha',101.17141056],['ground','Ground (2400 sq ft)','ground',222.967296],['sqyd','Square Yard (gaj)','yd²',0.83612736],['kanal','Kanal (Punjab)','kanal',505.857],['marla','Marla (Punjab)','marla',25.29285],['sqkm','Square Kilometer','km²',1e6],['sqmi','Square Mile','mile²',2589988.110336],['sqin','Square Inch','in²',0.00064516],['sqdm','Square Decimeter','dm²',0.01],['sqcm','Square Centimeter','cm²',0.0001],['sqmm','Square Millimeter','mm²',0.000001]]},
+  length:{t:'Length',u:[['m','Meter','m',1],['ft','Feet','ft',0.3048],['inch','Inch','in',0.0254],['cm','Centimeter','cm',0.01],['mm','Millimeter','mm',0.001],['km','Kilometer','km',1000],['yd','Yard','yd',0.9144],['mile','Mile','mile',1609.344],['dm','Decimeter','dm',0.1],['chain','Chain (66 ft)','ch',20.1168],['link','Link (Gunter)','li',0.201168],['rod','Rod','rod',5.0292],['furlong','Furlong','fur',201.168],['nmi','Nautical Mile','NM',1852],['hand','Hand','hh',0.1016],['um','Micrometer','µm',1e-6],['nm','Nanometer','nm',1e-9],['ly','Light Year','ly',9460730472580800]]},
+  weight:{t:'Weight',u:[['kg','Kilogram','kg',1],['g','Gram','g',0.001],['mg','Milligram','mg',0.000001],['t','Tonne (metric ton)','t',1000],['q','Quintal','q',100],['lb','Pound','lb',0.45359237],['oz','Ounce','oz',0.028349523125],['st','Stone','st',6.35029318],['tola','Tola (gold)','tola',0.0116638125],['ct','Carat','ct',0.0002],['gr','Grain','gr',0.00006479891],['ozt','Troy Ounce','t oz',0.0311034768],['lbt','Troy Pound','t lb',0.3732417216],['dwt','Pennyweight','dwt',0.00155517384],['stn','Short Ton (US)','ton',907.18474],['ltn','Long Ton (UK)','ton',1016.0469088]]},
+  volume:{t:'Volume',u:[['L','Liter','L',1],['mL','Milliliter (cc)','mL',0.001],['m3','Cubic Meter','m³',1000],['galus','Gallon (US)','gal',3.785411784],['galuk','Gallon (UK)','gal',4.54609],['ft3','Cubic Foot','ft³',28.316846592],['in3','Cubic Inch','in³',0.016387064],['yd3','Cubic Yard','yd³',764.554857984],['hL','Hectoliter','hL',100],['dL','Deciliter','dL',0.1],['cL','Centiliter','cL',0.01],['mm3','Cubic Millimeter','mm³',0.000001],['qt','Quart (US)','qt',0.946352946],['pt','Pint (US)','pt',0.473176473],['cup','Cup (US)','cup',0.2365882365],['floz','Fluid Ounce (US)','fl oz',0.0295735295625],['tbsp','Tablespoon (metric)','tbsp',0.015],['tsp','Teaspoon (metric)','tsp',0.005],['bbl','Barrel (oil)','bbl',158.987294928]]},
+  temp:{t:'Temperature',u:[['C','Celsius','°C',1],['F','Fahrenheit','°F',1],['K','Kelvin','K',1],['R','Rankine','°R',1]]},
+  speed:{t:'Speed',u:[['kmh','Kilometer per Hour','km/h',1/3.6],['ms','Meter per Second','m/s',1],['mph','Mile per Hour','mph',0.44704],['kn','Knot','kn',1852/3600],['fts','Foot per Second','ft/s',0.3048],['kms','Kilometer per Second','km/s',1000],['mach','Speed of Sound (Mach)','Mach',343],['c','Speed of Light','c',299792458]]},
+  time:{t:'Time',u:[['s','Second','sec',1],['min','Minute','min',60],['h','Hour','hr',3600],['d','Day','day',86400],['wk','Week','wk',604800],['mo','Month (average)','mth',2629746],['yr','Year','yr',31556952],['dec','Decade','dec',315569520],['cty','Century','cty',3155695200],['mlm','Millennium','mlm',31556952000],['ms','Millisecond','ms',0.001],['us','Microsecond','µs',0.000001],['ns','Nanosecond','ns',1e-9]]},
+  pressure:{t:'Pressure',u:[['bar','Bar','bar',100000],['psi','Pound per sq inch','psi',6894.757293168],['atm','Atmosphere','atm',101325],['kPa','Kilopascal','kPa',1000],['Pa','Pascal','Pa',1],['MPa','Megapascal','MPa',1000000],['mbar','Millibar','mbar',100],['kgfcm2','kgf per sq cm','kgf/cm²',98066.5],['mmHg','Millimeter of Mercury','mmHg',133.322387415],['inHg','Inch of Mercury','inHg',3386.389],['torr','Torr','Torr',101325/760],['psf','Pound per sq foot','psf',47.88025898]]},
+  power:{t:'Power',u:[['W','Watt','W',1],['kW','Kilowatt','kW',1000],['hp','Horse Power (metric)','HP',735.49875],['hpi','Horse Power (mechanical)','hp',745.69987158],['MW','Megawatt','MW',1000000],['btuh','BTU per Hour','Btu/h',0.29307107],['tr','Ton of Refrigeration','TR',3516.8528],['kcalh','kcal per Hour','kcal/h',1.163],['ftlbs','Foot-pound per Second','ft·lbf/s',1.3558179483]]},
+  energy:{t:'Energy',u:[['kWh','Kilowatt Hour (unit)','kWh',3600000],['Wh','Watt Hour','Wh',3600],['J','Joule','J',1],['kJ','Kilojoule','kJ',1000],['MJ','Megajoule','MJ',1000000],['cal','Calorie','cal',4.184],['kcal','Kilocalorie','kcal',4184],['btu','BTU','Btu',1055.05585262],['therm','Therm','thm',105505585.262],['ftlb','Foot-pound','ft·lbf',1.3558179483],['eV','Electron Volt','eV',1.602176634e-19]]},
+  data:{t:'Data Storage',u:[['GB','Gigabyte','GB',1073741824],['MB','Megabyte','MB',1048576],['KB','Kilobyte','KB',1024],['B','Byte','B',1],['TB','Terabyte','TB',1099511627776],['PB','Petabyte','PB',1125899906842624],['bit','Bit','b',0.125],['Kbit','Kilobit','Kb',128],['Mbit','Megabit','Mb',131072],['Gbit','Gigabit','Gb',134217728]]},
+  dspeed:{t:'Data Speed',u:[['Mbps','Megabit per second','Mbps',1000000],['Kbps','Kilobit per second','Kbps',1000],['Gbps','Gigabit per second','Gbps',1000000000],['bps','Bit per second','bps',1],['MBs','Megabyte per second','MB/s',8000000],['KBs','Kilobyte per second','KB/s',8000],['GBs','Gigabyte per second','GB/s',8000000000]]},
+  force:{t:'Force',u:[['N','Newton','N',1],['kN','Kilonewton','kN',1000],['kgf','Kilogram-force','kgf',9.80665],['gf','Gram-force','gf',0.00980665],['tf','Tonne-force','tf',9806.65],['lbf','Pound-force','lbf',4.4482216152605],['dyn','Dyne','dyn',0.00001]]},
+  torque:{t:'Torque',u:[['Nm','Newton meter','N·m',1],['kgfm','kgf meter','kgf·m',9.80665],['kgfcm','kgf centimeter','kgf·cm',0.0980665],['lbft','Pound-foot','lbf·ft',1.3558179483],['lbin','Pound-inch','lbf·in',0.112984829],['Ncm','Newton centimeter','N·cm',0.01]]},
+  angle:{t:'Angle',u:[['deg','Degree','°',1],['rad','Radian','rad',180/Math.PI],['grad','Gradian','grad',0.9],['arcmin','Arc Minute','′',1/60],['arcsec','Arc Second','″',1/3600],['turn','Full Turn','turn',360],['mil','Mil (NATO)','mil',360/6400]]},
+  fuel:{t:'Fuel-Mileage',u:[['kmL','Kilometer per Liter','km/L',1],['l100','Liter per 100 km','L/100km',1],['mpgus','Miles per Gallon (US)','mpg(US)',1],['mpguk','Miles per Gallon (UK)','mpg(UK)',1],['miL','Miles per Liter','mi/L',1]]}
+};
+CVU.elec={t:'Volt / Amp',u:[]};CVU.gauge={t:'Wire gauge',u:[]};
+var CVMAIN=['land','length','weight','volume','temp','speed','time','pressure','power','energy','data','fuel'];
 var CVGROUPS=[['Land and size',['land','length','angle','volume']],['Everyday',['weight','temp','speed','time','fuel']],['Power and electric',['power','energy','elec','pressure','force','torque','gauge']],['Phone and internet',['data','dspeed']]];
-function cvName(c){return c==='land'?'Land area':CONVCAT[c]?CONVCAT[c].t:c}
+function cvName(c){return CVU[c]?CVU[c].t:c}
 function cvTile(c){var d=CVICO[c]||'';return'<button class="tt"'+(c==='land'?' id="bConv"':'')+' data-cv="'+c+'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"></path></svg><span>'+esc(cvName(c))+'</span></button>'}
 function renderConv(){
   var seg=S.cvSeg||'main';
   var h='<div class="seg" id="cvSeg"><button data-s="main"'+(seg==='main'?' class="on"':'')+'>Main</button><button data-s="all"'+(seg==='all'?' class="on"':'')+'>All</button></div>';
   if(seg==='main')h+='<div class="tg">'+CVMAIN.map(cvTile).join('')+'</div>';
-  else h+=CVGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(c){return c==='land'||CONVCAT[c]}).map(cvTile).join('')+'</div>'}).join('');
+  else h+=CVGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(c){return CVU[c]}).map(cvTile).join('')+'</div>'}).join('');
   $('#app').innerHTML=h;
   document.querySelectorAll('#cvSeg button').forEach(function(b){b.onclick=function(){S.cvSeg=b.dataset.s;renderConv()}});
   document.querySelectorAll('#app button[data-cv]').forEach(function(b){b.onclick=function(){convFull(b.dataset.cv)}});
 }
-var CVSYMU={inch:'in',galus:'gal US',galuk:'gal UK',m3:'m³',ft3:'ft³',in3:'in³',kmL:'km/L',l100:'L/100km',mpgus:'mpg US',mpguk:'mpg UK',miL:'mi/L',MBs:'MB/s',KBs:'KB/s',arcmin:'′',arcsec:'″',deg:'°',nmi:'NM',C:'°C',F:'°F',furlong:'fur',chain:'ch'};
-function cvUnits(cat){
-  if(cat==='land')return Object.keys(UNIT).map(function(k){return{k:k,n:UNIT[k].n,s:UNIT[k].l}});
-  var U=CONVCAT[cat].u;return Object.keys(U).map(function(k){return{k:k,n:U[k][0],s:CVSYMU[k]||(k.length<=5?k:'')}})}
-function cvConv(cat,x,from,to){return cat==='land'?UNIT[to].f(toSqm(x,from)):convVal(cat,x,from,to)}
-function cvShow(v){if(!isFinite(v))return'–';var s=convNum(v);if(/e/.test(s))return s;var p=s.split('.'),neg=p[0][0]==='-',i=p[0].replace('-','');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return(neg?'-':'')+i+(p[1]?'.'+p[1]:'')}
+function cvUnits(cat){return CVU[cat].u.map(function(a){return{k:a[0],n:a[1],s:a[2],f:a[3]}})}
+function cvConv(cat,x,from,to){
+  if(cat==='temp'){var k=from==='C'?x+273.15:from==='F'?(x-32)*5/9+273.15:from==='R'?x*5/9:x;return to==='C'?k-273.15:to==='F'?(k-273.15)*9/5+32:to==='R'?k*9/5:k}
+  if(cat==='fuel')return fuelFrom(fuelKmL(x,from),to);
+  var f={};CVU[cat].u.forEach(function(a){f[a[0]]=a[3]});return x*f[from]/f[to]}
+function cvShow(v){if(!isFinite(v))return'–';var d=S.settings.cvDec;var s=d>=0&&d!=null&&Math.abs(v)>=1e-6&&Math.abs(v)<1e12?String(+v.toFixed(d)):convNum(v);if(/e/.test(s))return s;var p=s.split('.'),neg=p[0][0]==='-',i=p[0].replace('-','');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return(neg?'-':'')+i+(p[1]?'.'+p[1]:'')}
 function cvRaw(v){if(!isFinite(v))return'';var s=convNum(v);return/e/.test(s)?String(+v.toPrecision(8)):s}
-var CVX=null;
+var CVX=null,CVRH=60;
 function convFull(cat){
   if(cat==='gauge'||cat==='elec')return convSheet(cat);
-  if(cat!=='land'&&!CONVCAT[cat])cat='land';
-  var us=cvUnits(cat),o=cat==='land'?{v:CONV.v,u:CONV.u}:(CONV.o[cat]||(CONV.o[cat]={v:'1',u:us[0].k}));
-  var a=us.some(function(u){return u.k===o.u})?o.u:us[0].k,b=o.b&&o.b!==a&&us.some(function(u){return u.k===o.b})?o.b:(us[1]||us[0]).k;
-  CVX={cat:cat,us:us,a:a,b:b,s:String(o.v==null?'1':o.v),o:o};
+  if(!CVU[cat])cat='land';
+  var us=cvUnits(cat),has=function(k){return us.some(function(u){return u.k===k})};
+  var o=CONV.w&&CONV.w[cat]||{};CONV.w=CONV.w||{};CONV.w[cat]=o;
+  var a=has(o.a)?o.a:us[0].k,b=has(o.b)?o.b:(us[1]||us[0]).k;
+  CVX={cat:cat,us:us,a:a,b:b,s:o.s!=null?String(o.s):'1',o:o,lock:0};
   var el=$('#cvx');if(!el){el=document.createElement('div');el.id='cvx';document.body.appendChild(el)}
-  var keys=[['7'],['8'],['9'],['back','⌫','Delete one digit'],['4'],['5'],['6'],['clr','C','Clear'],['1'],['2'],['3'],['neg','±','Plus or minus'],['swap','⇄','Swap the two units'],['0'],['.'],['done','Done','Close']];
-  el.innerHTML='<div class="cvh"><button id="cvxB" aria-label="Back">'+'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>'+'</button><b>'+esc(cvName(cat))+'</b><span></span></div>'
-    +'<div class="cvb" id="cvxL"></div>'
-    +'<div class="kp">'+keys.map(function(k){return'<button data-k="'+k[0]+'"'+(k[2]?' aria-label="'+k[2]+'"':'')+(k[0]==='done'?' class="pri"':'')+'>'+(k[1]||k[0])+'</button>'}).join('')+'</div>';
+  var keys=[['7'],['8'],['9'],['back','⌫','Delete one digit'],['4'],['5'],['6'],['clr','AC','Clear'],['1'],['2'],['3'],['neg','±','Plus or minus'],['swap','⇄','Swap the two units'],['0'],['.'],['set','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICO.more+'"></path></svg>','Decimal places']];
+  var wheel=function(id){return'<div class="whw"><div class="wband'+(id==='cvwA'?' a':'')+'"></div><div class="wh" id="'+id+'"><div class="wpad"></div>'+us.map(function(u){return'<button class="wr" data-u="'+u.k+'"><span class="wv"></span><span class="wn">'+esc(u.n)+'</span><span class="ws">'+esc(u.s)+'</span></button>'}).join('')+'<div class="wpad"></div></div></div>'};
+  el.innerHTML='<div class="cvh"><button id="cvxB" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><b>'+esc(cvName(cat))+'</b><span></span></div>'
+    +'<div class="whs"><div class="whl">From</div><div class="whl">To</div>'+wheel('cvwA')+wheel('cvwB')+'</div>'
+    +'<div class="kp">'+keys.map(function(k){return'<button data-k="'+k[0]+'"'+(k[2]?' aria-label="'+k[2]+'"':'')+'>'+(k[1]||k[0])+'</button>'}).join('')+'</div>';
   el.style.display='flex';document.body.style.overflow='hidden';
   $('#cvxB').onclick=convFullClose;
   el.querySelectorAll('.kp button').forEach(function(b){b.onclick=function(){cvKey(b.dataset.k)}});
-  cvDraw();
+  ['A','B'].forEach(function(sd){var w=$('#cvw'+sd),t=0;
+    w.querySelectorAll('.wr').forEach(function(r){r.onclick=function(){cvPick(sd,r.dataset.u,true)}});
+    w.onscroll=function(){clearTimeout(t);t=setTimeout(function(){if(CVX&&Date.now()>CVX.lock){var i=Math.round(w.scrollTop/CVRH),u=CVX.us[Math.max(0,Math.min(CVX.us.length-1,i))];if(u&&u.k!==(sd==='A'?CVX.a:CVX.b))cvPick(sd,u.k,false)}},90)}});
+  cvDraw();cvScroll(false);
 }
+function cvIdx(k){for(var i=0;i<CVX.us.length;i++)if(CVX.us[i].k===k)return i;return 0}
+function cvScroll(smooth){var X=CVX;if(!X)return;X.lock=Date.now()+(smooth?450:120);[['A',X.a],['B',X.b]].forEach(function(p){var w=$('#cvw'+p[0]);if(!w)return;var y=cvIdx(p[1])*CVRH;if(smooth&&w.scrollTo)w.scrollTo({top:y,behavior:'smooth'});else w.scrollTop=y})}
+function cvPick(sd,k,scroll){var X=CVX;if(!X)return;
+  if(sd==='A'){var x=parseFloat(X.s);X.a=k}else X.b=k;
+  cvSave();cvDraw();if(scroll)cvScroll(true)}
 function convFullClose(){var el=$('#cvx');if(el)el.style.display='none';document.body.style.overflow='';CVX=null}
-function cvSave(){var X=CVX;if(!X)return;if(X.cat==='land'){CONV.v=X.s;CONV.u=X.a}else{X.o.v=X.s;X.o.u=X.a;X.o.b=X.b}}
+function cvSave(){var X=CVX;if(!X)return;X.o.a=X.a;X.o.b=X.b;X.o.s=X.s}
 function cvKey(k){var X=CVX;if(!X)return;var s=X.s;
-  if(k==='done'){convFullClose();return}
+  if(k==='set'){var cur=S.settings.cvDec==null?-1:S.settings.cvDec;
+    choose('Decimal places','How many digits after the point in the answer?',[{label:'Auto',val:'a',cls:cur<0?'pri':''},{label:'2',val:2,cls:cur===2?'pri':''},{label:'4',val:4,cls:cur===4?'pri':''},{label:'6',val:6,cls:cur===6?'pri':''}]).then(function(v){if(v===false||v==null)return;S.settings.cvDec=v==='a'?null:v;saveSettings();cvDraw()});return}
   if(k==='back')s=s.slice(0,-1);else if(k==='clr')s='';
   else if(k==='neg'){if(X.cat==='temp'||X.cat==='angle')s=s[0]==='-'?s.slice(1):'-'+s}
-  else if(k==='swap'){var x=parseFloat(s),t=X.a;if(isFinite(x))s=cvRaw(cvConv(X.cat,x,X.a,X.b));X.a=X.b;X.b=t}
+  else if(k==='swap'){var x=parseFloat(s),t=X.a;if(isFinite(x)&&s!=='')s=cvRaw(cvConv(X.cat,x,X.a,X.b));X.a=X.b;X.b=t;X.s=s;cvSave();cvDraw();cvScroll(true);return}
   else if(k==='.'){if(s.indexOf('.')<0)s=(s===''||s==='-'?s+'0':s)+'.'}
   else if(/^\d$/.test(k)){if(s.replace(/[-.]/g,'').length<14)s=(s==='0'?'':s==='-0'?'-':s)+k}
   X.s=s;cvSave();cvDraw()}
 function cvDraw(){var X=CVX;if(!X)return;var x=parseFloat(X.s),ok=X.s!==''&&isFinite(x);
-  $('#cvxL').innerHTML=X.us.map(function(u){var on=u.k===X.a,two=u.k===X.b;
-    var val=on?(X.s===''?'0':X.s.replace(/^(-?)(\d+)/,function(m,sg,d){return sg+d.replace(/\B(?=(\d{3})+(?!\d))/g,',')})):ok?cvShow(cvConv(X.cat,x,X.a,u.k)):'';
-    return'<button class="cvc'+(on?' on':two?' two':'')+'" data-u="'+u.k+'"><span class="cvn2">'+esc(u.n)+'</span><span class="cvv">'+val+'</span><span class="cvs">'+esc(u.s)+'</span></button>'}).join('')
-    +(X.cat==='land'&&ok?(function(){var k=haAre(toSqm(x,X.a));return'<div class="cvx2">Hectare · Are · sq m: <b>'+k.ha+' Ha '+k.are+' Ar '+k.m2.toFixed(1)+' m²</b></div>'})():'');
-  $('#cvxL').querySelectorAll('.cvc').forEach(function(b){b.onclick=function(){var k=b.dataset.u;if(k===X.a)return;var xx=parseFloat(X.s);if(X.s!==''&&isFinite(xx))X.s=cvRaw(cvConv(X.cat,xx,X.a,k));X.b=X.a;X.a=k;cvSave();cvDraw()}})}
+  var typed=X.s===''?'0':X.s.replace(/^(-?)(\d+)/,function(m,sg,d){return sg+d.replace(/\B(?=(\d{3})+(?!\d))/g,',')});
+  var out=ok?cvShow(cvConv(X.cat,x,X.a,X.b)):'';
+  [['A',X.a,typed],['B',X.b,out]].forEach(function(p){var w=$('#cvw'+p[0]);if(!w)return;
+    w.querySelectorAll('.wr').forEach(function(r){var on=r.dataset.u===p[1];r.classList.toggle('mid',on);r.querySelector('.wv').textContent=on?p[2]:''})});
+  var ex=$('#cvx .cvx2');if(ex)ex.remove();
+  if(X.cat==='land'&&ok){var a=cvConv('land',x,X.a,'sqm'),kk=haAre(a),d=document.createElement('div');d.className='cvx2';d.innerHTML='Hectare · Are · sq m: <b>'+kk.ha+' Ha '+kk.are+' Ar '+kk.m2.toFixed(1)+' m²</b>';$('#cvx .whs').after(d)}}
 function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
@@ -4290,7 +4331,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v48 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v49 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -4342,8 +4383,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 // one Back for everything: the phone's back button / swipe (web: history guard, Android app: backButton) closes the top layer first
 function appBack(){
   var r=document.getElementById('rl');if(r){r.remove();return true}
-  if($('#cvx')&&$('#cvx').style.display==='flex'){convFullClose();return true}
   if($('#ov').classList.contains('on')){closeSheet();return true}
+  if($('#cvx')&&$('#cvx').style.display==='flex'){convFullClose();return true}
   if(SK.open){skShut();return true}
   if(S.tab==='plots'&&S.viewId){S.viewId=null;renderPlots();return true}
   if(S.tab==='map'&&M.mv&&$('#mvDone')){$('#mvDone').click();return true}

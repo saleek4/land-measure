@@ -38,23 +38,23 @@ const cor = [[lat0, lon0], [lat0 + dLat, lon0], [lat0 + dLat, lon0 + dLon], [lat
   await page.click('nav button[data-tab=conv]'); await page.waitForTimeout(150); ok(await page.$('#bConv') !== null, 'Convert tab has the land unit converter');
   await page.click('#bConv'); await page.waitForSelector('#cvx .kp');
   const key = async (str) => { for (const ch of str) await page.click('#cvx .kp button[data-k="' + ch + '"]'); };
-  const row = async (u) => (await page.innerText('#cvx .cvc[data-u="' + u + '"] .cvv')).replace(/,/g, '');
-  ok((await page.$$('#cvx .cvc')).length === Object.keys(f.UNIT).length, 'converter lists every unit');
-  await page.click('#cvx .cvc[data-u="acre"]'); await page.click('#cvx .kp button[data-k=clr]'); await key('2');
-  ok(+await row('cent') === 200 && +await row('guntha') === 80 && +await row('sqft') === 87120, '2 acre = 200 cent = 80 guntha = 87,120 sq ft: ' + await row('cent') + ' / ' + await row('guntha') + ' / ' + await row('sqft'));
-  await page.click('#cvx .cvc[data-u="guntha"]'); await page.waitForTimeout(100);
-  ok(+(await row('guntha')) === 80 && await page.$eval('#cvx .cvc[data-u="guntha"]', e => e.classList.contains('on')) && +await row('acre') === 2, 'tapping a unit makes it the typed one (80 guntha)');
-  await page.click('#cvx .kp button[data-k=clr]'); ok((await row('acre')) === '', 'empty value shows nothing');
-  await page.click('#cvx .cvc[data-u="ground"]'); await key('1.5');
-  ok(near(+await row('sqft'), 3600, 0.5), '1.5 ground = 3600 sq ft');
-  await page.click('#cvx .kp button[data-k=done]'); await page.waitForTimeout(100);
-  ok(!(await page.isVisible('#cvx')), 'Done shuts the converter');
+  const pick = async (w, u) => { await page.click('#cvw' + w + ' .wr[data-u="' + u + '"]'); await page.waitForTimeout(550); };
+  const out = async () => (await page.innerText('#cvwB .wr.mid .wv')).replace(/,/g, '');
+  const keysU = await page.$$eval('#cvwA .wr', a => a.map(e => e.dataset.u));
+  ok(Object.keys(f.UNIT).every(k => keysU.includes(k)) && ['sqmi', 'sqin', 'sqcm', 'sqmm', 'sqkm', 'are'].every(k => keysU.includes(k)), 'Area lists every land unit and the other area units too');
+  await pick('A', 'acre'); await page.click('#cvx .kp button[data-k=clr]'); await key('2');
+  for (const [u, v] of [['cent', 200], ['guntha', 80], ['sqft', 87120]]) { await pick('B', u); ok(Math.abs(+await out() - v) < 0.01, '2 acre = ' + v + ' ' + u + ': ' + await out()); }
+  await page.click('#cvx .kp button[data-k=clr]'); ok((await out()) === '', 'empty value shows nothing');
+  await pick('A', 'ground'); await key('1.5'); await pick('B', 'sqft');
+  ok(Math.abs(+await out() - 3600) < 0.5, '1.5 ground = 3600 sq ft');
+  await page.click('#cvxB'); await page.waitForTimeout(100);
+  ok(!(await page.isVisible('#cvx')), 'back shuts the converter');
   // More tab: unit list and converter
   await page.click('nav button[data-tab=more]'); await page.waitForSelector('#sUnit');
   const opts = await page.$$eval('#sUnit option', a => a.map(o => o.value));
   ok(opts.join() === Object.keys(f.UNIT).join(), 'Main area unit lists all units: ' + opts.join(' '));
   await page.click('#mConv'); await page.waitForSelector('#cvV');
-  ok(await page.inputValue('#cvV') === '1.5' && await page.inputValue('#cvU') === 'ground', 'the converter remembers the last value');
+  ok(await page.$('#cvV') !== null, 'Settings still opens the simple land converter');
   await page.click('#cvOk');
   // pick guntha as the main unit; a plot shows in guntha
   await page.evaluate((c) => { localStorage.setItem('lm.draft.v1', JSON.stringify({ name: 'Test', place: '', notes: '', mode: 'corners', corners: c, holes: [], rec: null, tape: null })); }, cor);
