@@ -51,7 +51,8 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   await page.fill('#fSearch', ''); await page.waitForTimeout(100);
 
   // ---- the chooser: three ways, the third has three more
-  await page.click('#pNew'); await page.waitForSelector('#sheet button[data-m]');
+  ok(!(await page.$('#pNew')), 'Plots tab has no second Measure button (it is on Home)');
+  await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]');
   const ways = await page.$$eval('#sheet button[data-m]', a => a.map(e => e.dataset.m));
   ok(JSON.stringify(ways) === JSON.stringify(['gps', 'map', 'plan']), 'the chooser offers 3 ways: ' + ways.join(', '));
   await page.click('#sheet button[data-m=plan]'); await page.waitForSelector('#npB');
@@ -126,7 +127,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   const h2 = await page.$$eval('#app .card > h2', a => a.map(e => e.textContent.trim()));
   ok(h2[0] === 'Backup' && h2.includes('Units') && h2.includes('GPS'), 'Settings starts with Backup, then Units and GPS: ' + h2.join(' / '));
   ok((await page.$$('details.help')).length === 5 && (await page.$$('details.help[open]')).length === 0, 'the 5 help topics are folded away');
-  ok((await Promise.all(['#bExp', '#bImp', '#sUnit', '#sLU', '#sDur', '#sAcc', '#mConv'].map(s => page.isVisible(s)))).every(Boolean), 'the settings and backup buttons are all in view, not folded');
+  ok((await Promise.all(['#bExp', '#bImp', '#sUnit', '#sLU', '#sDur', '#sAcc'].map(s => page.isVisible(s)))).every(Boolean), 'the settings and backup buttons are all in view, not folded');
 
   // ---- a saved plot: buttons in groups
   await page.click('nav button[data-tab=plots]'); await page.waitForTimeout(200); await page.click('.plotitem'); await page.waitForTimeout(300);

@@ -36,8 +36,9 @@ const V = [[110, 100], [660, 80], [720, 360], [420, 520], [90, 430]];   // the p
 
   // ---- from a blank sketch: Start from a photo
   await TH.startWay(page, 'sk'); await page.waitForSelector('#skSvg');
-  ok(await page.$('#skPh') !== null, 'a blank sketch offers "Start from a photo of the plan"');
-  await page.click('#skPh'); await page.waitForSelector('#phPick', { state: 'attached' });
+  await page.click('#skMore'); await page.waitForSelector('#mPh');
+  ok(await page.$('#skPh') === null && await page.$('#mPh') !== null, 'the photo of the plan is in the sketch menu (no extra button)');
+  await page.click('#mPh'); await page.waitForSelector('#phPick', { state: 'attached' });
   ok(await page.$('#phCam') !== null && await page.$('#phPick') !== null, 'the sheet has Take a photo and Choose a picture');
   ok(/screenshot/i.test(await page.innerText('#sheet')) && /lengths/i.test(await page.innerText('#sheet')), 'the sheet says to take a screenshot of a PDF and to type the lengths');
   await page.setInputFiles('#phPick', planFile);
@@ -102,7 +103,7 @@ const V = [[110, 100], [660, 80], [720, 360], [420, 520], [90, 430]];   // the p
   // a picture with no plan: photo stays, no corners are invented
   await page.click('#skMore'); await page.click('#mNew'); await page.waitForSelector('#sheet button.danger'); await page.click('#sheet button.danger'); await page.waitForTimeout(200);
   ok(await nC() === 0 && (await draft()).sk.bg === null, 'New sketch also clears the photo');
-  await page.click('#skPh'); await page.waitForSelector('#phPick', { state: 'attached' }); await page.setInputFiles('#phPick', blankFile); await page.waitForTimeout(2500);
+  await page.click('#skMore'); await page.click('#mPh'); await page.waitForSelector('#phPick', { state: 'attached' }); await page.setInputFiles('#phPick', blankFile); await page.waitForTimeout(2500);
   ok(await nC() === 0, 'an empty page gives no invented corners');
   ok((await draft()).sk.bg && (await page.$eval('#skBgI', e => getComputedStyle(e).display)) !== 'none', 'the photo stays behind the drawing so the corners can be tapped by hand');
   await page.screenshot({ path: TH.shot('sk_photo_blank.png') });

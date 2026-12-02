@@ -53,9 +53,7 @@ const cor = [[lat0, lon0], [lat0 + dLat, lon0], [lat0 + dLat, lon0 + dLon], [lat
   await page.click('nav button[data-tab=more]'); await page.waitForSelector('#sUnit');
   const opts = await page.$$eval('#sUnit option', a => a.map(o => o.value));
   ok(opts.join() === Object.keys(f.UNIT).join(), 'Main area unit lists all units: ' + opts.join(' '));
-  await page.click('#mConv'); await page.waitForSelector('#cvV');
-  ok(await page.$('#cvV') !== null, 'Settings still opens the simple land converter');
-  await page.click('#cvOk');
+  ok(!(await page.$('#mConv')), 'Settings has no second unit converter (it is the Convert tab)');
   // pick guntha as the main unit; a plot shows in guntha
   await page.evaluate((c) => { localStorage.setItem('lm.draft.v1', JSON.stringify({ name: 'Test', place: '', notes: '', mode: 'corners', corners: c, holes: [], rec: null, tape: null })); }, cor);
   await page.selectOption('#sUnit', { value: 'guntha' }); await page.waitForTimeout(100);

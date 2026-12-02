@@ -32,11 +32,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(sh.length === 1 && /^measure-all-backup-\d{4}-\d\d-\d\d\.json$/.test(sh[0].name), 'share sheet got a dated backup file: ' + (sh[0] && sh[0].name));
   let j = JSON.parse(sh[0].text); ok(j.app === 'land-measure' && j.plots.length === 1 && j.plots[0].name === 'Plot A', 'file holds the saved plot');
   const lb = await page.evaluate(() => JSON.parse(localStorage.getItem('lm.backup.v1'))); ok(lb && lb.n === 1, 'last backup remembered (1 plot)');
-  // second plot right away: not asked again (backed up today), but the Plots tab shows the warning card
+  // second plot right away: not asked again (backed up today), but Home shows the warning card
   await mk('Plot B', 30, 20);
   ok(!/Back up your plots\?/.test(await page.innerText('#sheet')), 'no second pop-up right after a backup');
-  await page.click('nav button[data-tab=plots]'); await page.waitForSelector('.plotitem');
-  let pt = await page.innerText('#app'); ok(/Back up your plots/i.test(pt) && /Safari tab, not the Home Screen icon/i.test(pt), 'Plots tab: reminder (new plot since backup) and the Safari-tab note');
+  await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(200);
+  let pt = await page.innerText('#app'); ok(/Back up your plots/i.test(pt) && /Safari tab, not the Home Screen icon/i.test(pt), 'Home: reminder (new plot since backup) and the Safari-tab note');
   await page.screenshot({ path: TH.shot('bk2_plots.png') });
   await page.click('#bNow'); await page.waitForTimeout(500);
   sh = await page.evaluate(() => window.__shared); j = JSON.parse(sh[1].text); ok(j.plots.length === 2, 'second backup has both plots');

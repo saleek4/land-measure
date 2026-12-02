@@ -36,7 +36,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto('http://localhost:8821/'); await page.waitForTimeout(500);
   const tiles = await page.$$eval('button[data-mt]', a => a.map(x => x.dataset.mt));
-  ok(['prayer', 'plumb', 'angle', 'clock', 'count', 'metal', 'steps', 'ruler'].every(t => tiles.includes(t)), 'Home has the new tiles');
+  ok(['prayer', 'angle', 'clock', 'count', 'metal', 'steps', 'ruler'].every(t => tiles.includes(t)), 'Home has the new tiles'); ok(!tiles.includes('plumb'), 'no separate Plumb tile (Level has Phone upright)');
   const close = async () => { await page.evaluate(() => { const x = document.querySelector('#tlX,#tnOk'); if (x) x.click(); }); await page.waitForTimeout(300); };
   // prayer
   await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: 11.05, longitude: 76.07 } }); });
@@ -45,7 +45,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await page.click('#prA'); await page.waitForTimeout(100); ok(/Hanafi/.test(await page.innerText('#prA')), 'Asr toggle works');
   await close();
   // plumb
-  await page.click('button[data-mt=plumb]'); await page.waitForTimeout(300); ok(/Plumb/.test(await page.innerText('#sheet')), 'plumb tile opens the upright level'); await close();
+  await page.click('button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(300); ok(/Plumb/.test(await page.innerText('#sheet')), 'plumb tile opens the upright level'); await close();
   // angle with a photo
   await page.click('button[data-mt=angle]'); await page.waitForTimeout(200);
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#anP')]); await fc.setFiles(TH.root + '/tests/fixtures/angle.png'); await page.waitForTimeout(500);

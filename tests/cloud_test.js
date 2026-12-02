@@ -170,10 +170,10 @@ async function supabase(route) {
   // offline, then online
   DB.offline = true; await A.ctx.setOffline(true); await mk(page, 'Plot D', 25, 25); await sleep(2200); await tab(page, 'more');
   ok(/No internet/.test(await page.innerText('#acMsg')) && /Changes wait on this phone/.test(await page.innerText('#acMsg')), 'offline: the plot is kept and the status says so: ' + (await page.innerText('#acMsg')).replace(/\n/g, ' '));
-  await tab(page, 'plots'); await page.screenshot({ path: TH.shot('cl3_waiting.png') }); ok(/Waiting to sync/.test(await page.innerText('#app')), 'Plots tab shows that a plot waits to sync');
+  await tab(page, 'measure'); await page.screenshot({ path: TH.shot('cl3_waiting.png') }); ok(/Waiting to sync/.test(await page.innerText('#app')), 'Home shows that a plot waits to sync');
   DB.offline = false; await A.ctx.setOffline(false); await sleep(3500);
   ok(remote('u1').includes('Plot D'), 'back online: the waiting plot is sent without any tap');
-  await tab(page, 'plots'); ok(!/Waiting to sync/.test(await page.innerText('#app')), 'the waiting notice is gone');
+  await tab(page, 'measure'); ok(!/Waiting to sync/.test(await page.innerText('#app')), 'the waiting notice is gone');
   // the SQL file was never run in Supabase: say what to do, then recover once it has been run
   DB.noTables = true; await mk(page, 'Plot E', 22, 22); await sleep(2600); await tab(page, 'more');
   ok(/tables are not set up/.test(await page.innerText('#acMsg')) && /Changes wait on this phone/.test(await page.innerText('#acMsg')), 'missing SQL is explained: ' + (await page.innerText('#acMsg')).replace(/\n/g, ' '));
@@ -183,7 +183,7 @@ async function supabase(route) {
   // sign out
   await signOut(page);
   await tab(page, 'plots'); ok((await names(page)).length === cnt, 'sign out keeps the plots on the phone (' + (await names(page)).length + ')');
-  ok(/Sign in to save in your account/.test(await page.innerText('#app')), 'signed-out Plots tab offers to sign in');
+  await tab(page, 'measure'); ok(/Sign in to save in your account/.test(await page.innerText('#app')), 'signed-out Home offers to sign in');
   // ===== delete my account
   await signIn(page, 'a@b.com'); await tab(page, 'more');
   ok(!(await page.isVisible('#acDel')), 'Delete my account is folded away until opened');

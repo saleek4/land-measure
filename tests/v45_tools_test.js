@@ -75,7 +75,7 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
   ok(await page.evaluate(() => window.__vib.length) === 2, 'back on the Qibla: buzz again');
   await close(page);
   // level upright in landscape
-  await page.click('button[data-mt=plumb]'); await page.waitForTimeout(200);
+  await page.click('button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(200);
   await ori(page, 0, 0, 90); await page.waitForTimeout(100);
   let lt = await page.innerText('#sheet'); ok(/long side/.test(lt) && /^0\.0/.test(await page.innerText('#lvN')), 'plumb: phone on its long side reads 0.0 and says landscape: ' + (await page.innerText('#lvN')));
   await ori(page, 0, 90, 0); await page.waitForTimeout(100);
@@ -101,7 +101,7 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
   await close(page);
   // sketch with the satellite map behind
   await TH.startWay(page, 'sk'); await page.waitForSelector('#skSvg');
-  await page.click('#skMore'); await page.waitForTimeout(150); await page.click('#mMap'); await page.waitForTimeout(150);
+  await page.click('#skMapB'); await page.waitForTimeout(150);
   await page.click('#smMid'); await page.waitForTimeout(600);
   const nt = await page.$$eval('#skMapG image', a => a.length); ok(nt >= 2, 'map tiles show behind the sketch: ' + nt);
   const r = await page.$eval('#skSvg', e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top }; });
@@ -110,12 +110,12 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
   await page.mouse.click(c0[0], c0[1]); await page.waitForTimeout(250);
   let sk = await page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1')).sk);
   ok(sk.map && sk.map.on && sk.map.mpu > 0 && sk.closed, 'sketch keeps the map spot and scale in the draft');
-  await page.click('#skMore'); await page.waitForTimeout(150); await page.click('#mMap'); await page.waitForTimeout(150); await page.click('#smLen'); await page.waitForTimeout(250);
+  await page.click('#skModes [data-sm=draw]'); await page.waitForTimeout(150); await page.click('#skMapB'); await page.waitForTimeout(150); await page.click('#smLen'); await page.waitForTimeout(250);
   sk = await page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1')).sk);
   const lens = Object.values(sk.L).map(Number); const exp = 160 * sk.map.mpu;
   ok(lens.length >= 4 && (sk.est || []).length >= 4 && lens.some(v => Math.abs(v - exp) < exp * 0.05), 'lengths from the map fill the sides as estimates: ' + lens.join(', ') + ' (expect about ' + exp.toFixed(1) + ')');
   await page.screenshot({ path: TH.shot('v45_sketch_map.png') });
-  await page.click('#skMore'); await page.waitForTimeout(150); await page.click('#mMap'); await page.waitForTimeout(150); await page.click('#smOn'); await page.waitForTimeout(150);
+  await page.click('#skModes [data-sm=draw]'); await page.waitForTimeout(150); await page.click('#skMapB'); await page.waitForTimeout(150); await page.click('#smOn'); await page.waitForTimeout(150);
   ok(await page.$eval('#skMapG', e => e.style.display) === 'none', 'Hide the map hides the tiles');
   ok(!errs.length, 'no page errors (web): ' + errs.join(' | '));
   await ctx.close();
