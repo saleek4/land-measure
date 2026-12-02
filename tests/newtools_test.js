@@ -24,7 +24,7 @@ const dm = (a, b) => Math.hypot((a.lat - b.lat) * mLat, (a.lon - b.lon) * mLon);
   const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1') || '{"corners":[]}'));
   const toastT = () => page.evaluate(() => { const t = document.querySelector('#toast'); return t ? t.textContent : ''; });
   const names = () => page.$$eval('.plotitem b', e => e.map(x => x.textContent));
-  const discard = async () => { await tab('measure'); await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m=map]'); await page.click('#sheet button[data-m=map]'); await page.waitForSelector('#sheet button.danger'); await page.click('#sheet button.danger'); await page.waitForTimeout(500); };
+  const discard = async () => { await tab('measure'); await page.click('#bNewPlot'); await page.waitForSelector('#sheet button.danger'); await page.click('#sheet button.danger'); await page.waitForTimeout(500); };
   const doImport = async (txt) => { if (await page.isVisible('#iNo')) await page.click('#iNo'); await tab('more'); await page.click('#bImp'); await page.waitForSelector('#iTxt'); await page.fill('#iTxt', txt); await page.click('#iOk'); await page.waitForTimeout(500); };
 
   // ===== 1. KML / GeoJSON import

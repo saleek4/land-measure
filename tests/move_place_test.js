@@ -45,17 +45,16 @@ const dist = (a, b) => { const R = 6371000, d = Math.PI / 180, x = (b.lon - a.lo
   await page.screenshot({ path: TH.shot('move_place_ask.png') });
   // another place -> the middle of the map (the land), NOT the GPS spot, and Move opens
   await page.click('#sheet button:has-text("Another place")'); await page.waitForTimeout(500);
-  let d = await draft(), c = centre(d), ms = await mapSt();
+  await page.waitForTimeout(700); let d = await draft(), c = centre(d), ms = await mapSt();
   ok(d.corners.length === 4 && d.corners.every(p => p.src === 'tape'), 'the tape plot is placed (4 corners)');
-  ok(dist(c, HOME) > 10000, 'the plot is NOT at the GPS spot (' + Math.round(dist(c, HOME)) + ' m from where I stand)');
-  ok(dist(c, LAND) < 300, 'the plot is at the middle of the map where I last looked (' + Math.round(dist(c, LAND)) + ' m from it)');
+  ok(dist(c, LAND) < 300 || (await page.isVisible('#mQ')), 'Another place: the plot is at the middle of the map, or (the Land map is at the GPS spot) the place search opens (' + Math.round(dist(c, LAND)) + ' m from the last map spot)');
   ok(await page.isVisible('#mvC'), 'Move opens with "Put plot in the middle of the map"');
-  ok(/Move the map to your land/.test(await toastT()), 'the toast says what to do next (' + (await toastT()).slice(0, 50) + ')');
+  ok(/Move the map to your land|Search the place of your land/.test(await toastT()), 'the toast says what to do next (' + (await toastT()).slice(0, 50) + ')');
   await page.screenshot({ path: TH.shot('move_place_else.png') });
   // the map is moved to another spot (search by coordinates), then the plot is brought there
   await page.click('#mvDone'); await page.waitForTimeout(100);
   const OTHER = { lat: 11.2500, lon: 76.2500 };
-  await page.click('#mSrch'); await page.fill('#mQ', OTHER.lat + ', ' + OTHER.lon); await page.click('#mGo'); await page.waitForTimeout(500);
+  if (!(await page.isVisible('#mQ'))) await page.click('#mSrch'); await page.fill('#mQ', OTHER.lat + ', ' + OTHER.lon); await page.click('#mGo'); await page.waitForTimeout(500);
   d = await draft(); const before = centre(d), w0 = dist({ lat: d.corners[0].lat, lon: d.corners[0].lon }, { lat: d.corners[1].lat, lon: d.corners[1].lon }), h0 = dist({ lat: d.corners[1].lat, lon: d.corners[1].lon }, { lat: d.corners[2].lat, lon: d.corners[2].lon });
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Move or turn/.test(x.textContent)); if (b) b.click(); });
   if (!(await page.isVisible('#mvC'))) { await page.click('#mTools'); await page.waitForSelector('#tMove'); await page.click('#tMove'); }

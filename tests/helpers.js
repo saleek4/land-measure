@@ -23,11 +23,12 @@ module.exports = {
     return o;
   },
   // Home > "Measure a new plot" > pick a way: 'gps' | 'map' | 'sk' | 'photo' | 'tape'
+  // v54: everything starts on the Land screen (Map tab): GPS corner / tap the map / Sketch-tape (plan sheet)
   async startWay(page, m) {
-    await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(100);
-    await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]');
-    if (m === 'sk' || m === 'photo' || m === 'tape') { await page.click('#sheet button[data-m=plan]'); await page.waitForSelector('#sheet button[data-m=' + m + ']'); }
-    await page.click('#sheet button[data-m=' + m + ']');
+    await page.click('nav button[data-tab=map]'); await page.waitForTimeout(250);
+    if (await page.$('#lmode button[data-lm=area]:not(.on)')) { await page.click('#lmode button[data-lm=area]'); await page.waitForTimeout(100); }
+    if (m === 'gps') { await page.click('#lDet'); await page.waitForTimeout(150); return; }   // the plot details page with the GPS corner card
+    if (m === 'sk' || m === 'photo' || m === 'tape') { await page.click('#lPlan'); await page.waitForSelector('#sheet button[data-m=' + m + ']'); await page.click('#sheet button[data-m=' + m + ']'); }
   },
   fixture: n => path.join(__dirname, 'fixtures', n),
   shot: n => { fs.mkdirSync(shots, { recursive: true }); return path.join(shots, n); },

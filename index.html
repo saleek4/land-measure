@@ -131,7 +131,8 @@ body.maptab{overflow:hidden;overscroll-behavior:none}
 body.maptab main{padding:0;max-width:none}
 #mapwrap{position:fixed;left:0;right:0;z-index:2;overflow:hidden;background:#26302a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #mapc{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
-#mpanel{position:absolute;top:8px;left:8px;right:60px;background:rgba(12,18,14,.78);color:#fff;border-radius:14px;padding:8px 12px;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#lmode{position:absolute;top:8px;left:8px;right:60px;z-index:2;display:flex;gap:2px;background:rgba(255,253,248,.95);border-radius:12px;padding:3px;box-shadow:0 2px 6px rgba(0,0,0,.25)}#lmode button{flex:1;padding:8px 4px;border-radius:10px;background:transparent;color:#2b2a25;font-size:14px}#lmode button.on{background:var(--acc);color:var(--accInk)}
+#mpanel{position:absolute;top:56px;left:8px;right:60px;background:rgba(12,18,14,.78);color:#fff;border-radius:14px;padding:8px 12px;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #mpanel .a{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 #mpanel .a small{font-size:12.5px;font-weight:500;opacity:.82;letter-spacing:0;margin-left:7px}
 #mpanel .b{font-size:13px;opacity:.93;margin-top:2px}
@@ -143,7 +144,8 @@ body.maptab main{padding:0;max-width:none}
 #minfo{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;color:#fff;font-size:10.5px;line-height:1.25;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
 #msc{flex:0 0 auto}#msc i{display:block;height:6px;border:2px solid #fff;border-top:none;box-shadow:0 0 2px #000}#msc span{display:block;font-size:11px;font-weight:700}
 #mattr{text-align:right;max-width:62%;opacity:.95}
-.mtb{display:flex;gap:8px}
+.mtb{display:flex;gap:8px}.mtb.l3 button{flex:1;padding:12px 6px;font-size:14px}
+.lcard .lbig{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.lcard .lbig b{font-size:26px}.lcard .lg{display:grid;grid-template-columns:22px 1fr 1fr;gap:6px;align-items:center;margin:8px 0}.lcard .lg input{padding:8px;font-size:15px}.lcard .lc{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .mtb button{flex:1;background:#fff;color:#16211a;box-shadow:0 1px 6px rgba(0,0,0,.45);padding:13px 4px;font-size:14px;white-space:nowrap}
 body.maptab #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .mtb button.pri{background:#4f6428;color:#fff}
@@ -205,7 +207,7 @@ body.maptab #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 <main id="app"></main>
 <nav>
   <button data-tab="measure"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></b>Home</button>
-  <button data-tab="map"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"></path></svg></b>Map</button>
+  <button data-tab="map"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18l3-12 10 2 3 10z"></path></svg></b>Land</button>
   <button data-tab="plots"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"></path></svg></b>Plots</button>
   <button data-tab="conv"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg></b>Convert</button>
   <button data-tab="more"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M12 2v3M12 19v3M4.9 4.9L7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></b>Settings</button>
@@ -861,6 +863,15 @@ function stepFeed(s,ax,ay,az,t){var m=Math.sqrt(ax*ax+ay*ay+az*az),dt=s.t==null?
   if(s.g==null)s.g=m;s.g+=(1-Math.exp(-dt/0.4))*(m-s.g);s.s+=(1-Math.exp(-dt/0.06))*((m-s.g)-s.s);
   if(s.s>1.2&&!s.up&&t-s.last>280){s.n++;s.last=t;s.up=true}else if(s.s<0.4)s.up=false;return s.n}
 function stepNew(){return{g:null,s:0,up:false,last:-1e9,n:0,t:null}}
+function geoDist(a,b){var r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2),d=2*6371008.8*Math.asin(Math.min(1,Math.sqrt(h)));
+  if(d<50000){var p=toXY([b],a.lat,a.lon)[0];return Math.hypot(p.x,p.y)}return d}
+function geoBear(a,b){var r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return(Math.atan2(y,x)/r+360)%360}
+function dmsStr(v,pos,neg){var h=v<0?neg:pos;v=Math.abs(v);var d=Math.floor(v),mf=(v-d)*60,m=Math.floor(mf),sec=(mf-m)*60;if(sec>=59.95){sec=0;m++}if(m>=60){m=0;d++}return d+'\u00b0'+('0'+m).slice(-2)+'\u2032'+(sec<10?'0':'')+sec.toFixed(1)+'\u2033 '+h}
+function parseLatLon(t){t=String(t||'').trim().toUpperCase();if(!t)return null;
+  var m=t.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);if(m){var a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?{lat:a,lon:b}:null}
+  var re=/(\d+(?:\.\d+)?)\s*[\u00b0D ]\s*(?:(\d+(?:\.\d+)?)\s*['\u2032M ]\s*)?(?:(\d+(?:\.\d+)?)\s*["\u2033S]?\s*)?([NSEW])/g,g,out={};
+  while((g=re.exec(t))){var v=+g[1]+(g[2]?+g[2]/60:0)+(g[3]?+g[3]/3600:0);if(g[4]==='S'||g[4]==='W')v=-v;out[g[4]==='N'||g[4]==='S'?'lat':'lon']=v}
+  return out.lat!=null&&out.lon!=null&&Math.abs(out.lat)<=90&&Math.abs(out.lon)<=180?out:null}
 function levelRead(b,g,ang,mode){var r=Math.PI/180,cb=Math.cos(b*r),d0=cb*Math.sin(g*r),d1=-Math.sin(b*r),Z=-cb*Math.cos(g*r),a=(ang||0)*r;
   var R=d0*Math.cos(a)-d1*Math.sin(a),U=d0*Math.sin(a)+d1*Math.cos(a),D=function(v){return v/r};   // gravity in screen axes: R right, U up, Z out of the screen
   if(mode==='up'){var E=[['bottom',-U,R],['right',R,U],['top',U,-R],['left',-R,-U]],e=E[0];for(var i=1;i<4;i++)if(E[i][1]>e[1])e=E[i];
@@ -1576,6 +1587,7 @@ function mapDraw(){
       ctx.font='700 12px -apple-system,Helvetica,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=3;ctx.strokeText(String(M.fit.i+1),fp.x,fp.y+.5);ctx.fillText(String(M.fit.i+1),fp.x,fp.y+.5);ctx.restore()}
   }
   if(M.loupe)drawLoupe(ctx);
+  if(MS.lm==='dist')drawDist(ctx);else if(MS.lm==='point')drawCross(ctx);
   mapPanel(C,mode,an,o);mapScale(res);
 }
 // magnifier shown above the point while it is dragged, so the finger does not hide the spot
@@ -1613,6 +1625,7 @@ function mapScale(res){
 }
 function mapPanel(C,mode,an,o){
   var el=$('#mpanel');if(!el)return;
+  if(MS.lm==='dist'||MS.lm==='point'){var t=MS.lm==='dist'?'<div class="c" style="margin:0;font-size:13px">'+(!lmD().a?'Tap the map for point A, or use A = where I am':!lmD().b?'Now tap the map for point B':'Tap the map to move point B')+'</div>':'<div class="c" style="margin:0;font-size:13px">Move the map: the crosshair point is shown below. Tap the map to jump there.</div>';if(t!==M.lastPanel){M.lastPanel=t;el.innerHTML=t}if(MS.lm==='point')lpUpdate();return}
   var n=C.length,u=S.settings.unit,h='',A=act();
   if(M.view)h+='<div class="b" style="opacity:.8">Viewing: '+esc(M.view.name)+'</div>';
   if(M.split&&M.split.res){
@@ -1918,8 +1931,8 @@ function pDown(e){
   var ids=Object.keys(M.ptrs);
   if(ids.length===1){
     if(M.mv&&!M.view){M.g={t:'moveall',sx:p.x,sy:p.y,lx:p.x,ly:p.y,moved:false,multi:false,t0:Date.now()};return}
-    var vi=(locked()||M.mv)?-1:hitVertex(p.x,p.y);
-    if(vi<0&&MS.add==='draw'&&!locked()&&!M.mv){M.g={t:'draw',pts:[{x:p.x,y:p.y}],sx:p.x,sy:p.y,lx:p.x,ly:p.y,moved:false,multi:false,t0:Date.now()};return}
+    var vi=(locked()||M.mv||(MS.lm&&MS.lm!=='area'))?-1:hitVertex(p.x,p.y);
+    if(vi<0&&MS.add==='draw'&&!locked()&&!M.mv&&(!MS.lm||MS.lm==='area')){M.g={t:'draw',pts:[{x:p.x,y:p.y}],sx:p.x,sy:p.y,lx:p.x,ly:p.y,moved:false,multi:false,t0:Date.now()};return}
     M.g={t:vi>=0?'vertex':'pan',vi:vi,sx:p.x,sy:p.y,lx:p.x,ly:p.y,moved:false,multi:false,t0:Date.now()};
     if(vi>=0){var c=act()[vi],sp=toScr(c.lat,c.lon);M.g.ox=sp.x-p.x;M.g.oy=sp.y-p.y;M.g.backup=clone(c)}
   }else if(ids.length===2){
@@ -1966,6 +1979,8 @@ function pUp(e){
     if(M.view){toast('You are viewing a saved plot. Tap Edit a copy to change it');return}
     if(M.split||M.mv)return;
     if(MS.add==='edit'&&M.ring<0){var si=hitSide(g.sx,g.sy);M.edit=si>=0?{kind:'side',i:si}:null;M.sel=-1;mapBottom();scheduleDraw();if(si>=0)editReveal();return}
+    if(MS.lm==='dist'){distTap(fromScr(g.sx,g.sy));return}
+    if(MS.lm==='point'){var gp=fromScr(g.sx,g.sy);MS.lat=gp.lat;MS.lon=gp.lon;saveView();scheduleDraw();return}
     if(MS.add==='tap')addMapPoint(fromScr(g.sx,g.sy));
   }
 }
@@ -2136,6 +2151,43 @@ function openPop(kind){
     if($('#mClear'))$('#mClear').onclick=function(){closePop();if(!S.draft.corners.length){toast('No points yet');return}choose('Remove all points?','All points of this plot will be removed.',[{label:'Remove all',val:true,cls:'danger'},{label:'Keep',val:false}]).then(function(ok){if(ok){S.draft.corners=[];S.draft.holes=[];S.draft.tape=null;S.draft.fp=null;S.draft.sk=null;M.sel=-1;M.ring=-1;saveDraft();mapBottom();scheduleDraw();gcPhotos()}})};
   }
 }
+// ---------- Land screen: Area / Distance / Point on the one map ----------
+function goLand(){S.homeTools=false;MS.lm='area';saveView();S.tab='map';render()}
+function landMode(k){if(k!=='dist'&&k!=='point')k='area';MS.lm=k;if(k!=='area'&&MS.add!=='tap'&&MS.add!=='centre'){MS.add='tap';M.edit=null}saveView();M.lastPanel='';
+  document.querySelectorAll('#lmode button').forEach(function(b){b.classList.toggle('on',b.dataset.lm===k)});mapBottom();scheduleDraw()}
+function lmD(){if(!MS.dist||typeof MS.dist!=='object')MS.dist={a:null,b:null};return MS.dist}
+function distTap(g){var D=lmD();if(!D.a)D.a={lat:g.lat,lon:g.lon};else D.b={lat:g.lat,lon:g.lon};saveView();M.lastPanel='';mapBottom();scheduleDraw()}
+function fmtFt(m){return Math.abs(m)>=1609.344?(m/1609.344).toFixed(2)+' mile':Math.round(m*3.28084).toLocaleString()+' ft'}
+function fmtM(m){return m>=1000?(m/1000).toFixed(3)+' km':m.toFixed(m<100?2:1)+' m'}
+function distCardHTML(){var D=lmD(),ok=D.a&&D.b,d=ok?geoDist(D.a,D.b):0,br=ok?geoBear(D.a,D.b):0;
+  var f=function(p,k){return p?p[k].toFixed(6):''};
+  return'<div class="mcard lcard"><div class="lbig"><b id="ldV">'+(ok?fmtM(d):'--')+'</b><span class="mut small" id="ldS">'+(ok?fmtFt(d)+' &middot; bearing '+Math.round(br)+'° '+compassName(br):'distance from A to B')+'</span></div>'
+    +'<div class="lg"><b style="color:var(--acc)">A</b><input id="ldAa" inputmode="decimal" placeholder="Latitude" aria-label="Point A latitude" value="'+f(D.a,'lat')+'"><input id="ldAo" inputmode="decimal" placeholder="Longitude" aria-label="Point A longitude" value="'+f(D.a,'lon')+'">'
+    +'<b style="color:var(--bad)">B</b><input id="ldBa" inputmode="decimal" placeholder="Latitude" aria-label="Point B latitude" value="'+f(D.b,'lat')+'"><input id="ldBo" inputmode="decimal" placeholder="Longitude" aria-label="Point B longitude" value="'+f(D.b,'lon')+'"></div>'
+    +'<div class="row"><button class="pri" id="ldMe">A = where I am</button><button id="ldSw">Swap</button><button id="ldClr">Clear</button></div></div>'}
+function bindDist(el){var D=lmD();
+  var set=function(k){var la=parseFloat(($('#ld'+k+'a').value||'').replace(',','.')),lo=parseFloat(($('#ld'+k+'o').value||'').replace(',','.'));
+    if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180){D[k==='A'?'a':'b']={lat:la,lon:lo};saveView();M.lastPanel='';distUpdate();scheduleDraw();if(D.a&&D.b)fitDist()}};
+  ['A','B'].forEach(function(k){['a','o'].forEach(function(x){var i=$('#ld'+k+x);i.onchange=function(){set(k)};i.onpaste=function(){var t=this;setTimeout(function(){var pp=parseLatLon(t.value);if(pp){$('#ld'+k+'a').value=pp.lat;$('#ld'+k+'o').value=pp.lon}set(k)},0)}})});
+  $('#ldMe').onclick=function(){startGPS();var g=S.gps;if(g.lat==null||Date.now()-g.rx>30000){toast('Waiting for GPS. Try again in a few seconds');return}D.a={lat:g.lat,lon:g.lon};saveView();M.lastPanel='';mapBottom();scheduleDraw();if(D.b)fitDist();else flyTo(g.lat,g.lon,Math.max(MS.zoom,17))};
+  $('#ldSw').onclick=function(){var t=D.a;D.a=D.b;D.b=t;saveView();M.lastPanel='';mapBottom();scheduleDraw()};
+  $('#ldClr').onclick=function(){D.a=null;D.b=null;saveView();M.lastPanel='';mapBottom();scheduleDraw()}}
+function distUpdate(){var D=lmD(),v=$('#ldV'),t=$('#ldS');if(!v)return;var ok=D.a&&D.b,d=ok?geoDist(D.a,D.b):0,br=ok?geoBear(D.a,D.b):0;v.textContent=ok?fmtM(d):'--';t.innerHTML=ok?fmtFt(d)+' &middot; bearing '+Math.round(br)+'° '+compassName(br):'distance from A to B'}
+function fitDist(){var D=lmD();if(D.a&&D.b&&typeof fitCorners==='function'){fitCorners([D.a,D.b]);scheduleDraw();saveView()}}
+function drawDist(ctx){var D=lmD();if(!D.a&&!D.b)return;var pin=function(p,t,col){var q=toScr(p.lat,p.lon);ctx.beginPath();ctx.arc(q.x,q.y,12,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 12px -apple-system,Helvetica,Arial,sans-serif';ctx.textAlign='center';ctx.fillText(t,q.x,q.y+4);ctx.textAlign='start';return q};
+  if(D.a&&D.b){var a=toScr(D.a.lat,D.a.lon),b=toScr(D.b.lat,D.b.lon);ctx.save();ctx.setLineDash([9,6]);ctx.lineWidth=3;ctx.strokeStyle='#ffd60a';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+    var d=geoDist(D.a,D.b),t=fmtM(d),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;ctx.font='700 13px -apple-system,Helvetica,Arial,sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='#fff';ctx.strokeText(t,mx+8,my);ctx.fillText(t,mx+8,my)}
+  if(D.a)pin(D.a,'A','#4f6428');if(D.b)pin(D.b,'B','#b3261e')}
+function drawCross(ctx){var x=M.W/2,y=M.H/2;ctx.save();ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#ffd60a';ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.moveTo(x-32,y);ctx.lineTo(x-9,y);ctx.moveTo(x+9,y);ctx.lineTo(x+32,y);ctx.moveTo(x,y-32);ctx.lineTo(x,y-9);ctx.moveTo(x,y+9);ctx.lineTo(x,y+32);ctx.stroke();ctx.fillStyle='#ffd60a';ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();ctx.restore()}
+function pointCardHTML(){return'<div class="mcard lcard"><div class="mut small">Point under the crosshair</div><div class="lc" id="lpC">--</div><div class="mut small" id="lpD"></div><div class="row" style="margin-top:8px"><button class="pri" id="lpCopy">Copy</button><button id="lpShare">Share</button><button id="lpUse">Use as corner</button></div></div>'}
+function lpTxt(){return MS.lat.toFixed(6)+', '+MS.lon.toFixed(6)}
+function lpUpdate(){var c=$('#lpC'),d=$('#lpD');if(!c)return;c.textContent=lpTxt();var g=S.gps,me=g.lat!=null&&Date.now()-g.rx<60000?{lat:g.lat,lon:g.lon}:null,p={lat:MS.lat,lon:MS.lon};
+  d.innerHTML=dmsStr(p.lat,'N','S')+' &middot; '+dmsStr(p.lon,'E','W')+(me?'<br>'+fmtM(geoDist(me,p))+' from you, '+compassName(geoBear(me,p)):'')}
+function bindPoint(el){lpUpdate();
+  var copy=function(t){var done=function(){toast('Copied: '+t)};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy the coordinates',t)});else prompt('Copy the coordinates',t)};
+  $('#lpCopy').onclick=function(){copy(lpTxt())};
+  $('#lpShare').onclick=function(){var t=lpTxt(),u='https://www.google.com/maps?q='+MS.lat.toFixed(6)+','+MS.lon.toFixed(6);if(navigator.share)navigator.share({text:t+'\n'+u}).catch(function(){});else copy(t)};
+  $('#lpUse').onclick=function(){var p={lat:MS.lat,lon:MS.lon};MS.lm='area';saveView();M.lastPanel='';document.querySelectorAll('#lmode button').forEach(function(b){b.classList.toggle('on',b.dataset.lm==='area')});addMapPoint(p);mapBottom();scheduleDraw()}}
 function mapBottom(){
   var el=$('#mtb');if(!el)return;
   var d=S.draft,o=cobj(),h='',A=act(),sp=M.split;
@@ -2156,7 +2208,10 @@ function mapBottom(){
     h='<div class="mtb"><button id="mBack">&larr; Back to plot</button><button id="mSplitV">&#9986; Split</button><button class="pri" id="mCopy">&#9998; Edit</button></div>';
   }else{
     var rd=canRedo();
-    h='<div class="mtb">'+(rd?'<div class="ur"><button id="mUndo" aria-label="Undo"'+(d.corners.length?'':' disabled')+'>&#8630;</button><button id="mRedo" aria-label="Redo">&#8631; Redo</button></div>':'<button id="mUndo"'+(d.corners.length?'':' disabled')+'>&#8630; Undo</button>')+'<button id="mGps">&#128205; GPS'+(MS.add==='centre'?'':' point')+'</button>'+(MS.add==='centre'?'<button class="pri" id="mAdd">&#65291; Add</button>':'')+''+(MS.add==='centre'?'':(MS.add==='draw'||d.corners.length<3)?'<button id="mDraw"'+(MS.add==='draw'?' class="pri"':'')+'>&#9998; Draw</button>':'<button id="mEdit"'+(MS.add==='edit'?' class="pri"':'')+'>&#10021; Edit</button>')+'<button id="mTools">&#128736; Tools</button><button id="mSave"'+(d.corners.length>=3?' class="pri"':'')+'>Save</button></div>';
+    if(MS.lm==='dist'){el.innerHTML=distCardHTML();bindDist(el);updateLive();return}
+    if(MS.lm==='point'){el.innerHTML=pointCardHTML();bindPoint(el);updateLive();return}
+    h='<div class="mtb l3"><button id="mGps" class="pri">&#128205; GPS corner '+(d.corners.length+1)+'</button><button id="lWalk">Walk</button><button id="lPlan">Sketch / tape</button></div>'
+     +'<div class="mtb">'+(rd?'<div class="ur"><button id="mUndo" aria-label="Undo"'+(d.corners.length?'':' disabled')+'>&#8630;</button><button id="mRedo" aria-label="Redo">&#8631; Redo</button></div>':'<button id="mUndo"'+(d.corners.length?'':' disabled')+'>&#8630; Undo</button>')+(MS.add==='centre'?'<button class="pri" id="mAdd">&#65291; Add</button>':'')+''+(MS.add==='centre'?'':(MS.add==='draw'||d.corners.length<3)?'<button id="mDraw"'+(MS.add==='draw'?' class="pri"':'')+'>&#9998; Draw</button>':'<button id="mEdit"'+(MS.add==='edit'?' class="pri"':'')+'>&#10021; Edit</button>')+'<button id="mTools">&#128736; Tools</button><button id="lDet">Details</button><button id="mSave"'+(d.corners.length>=3?' class="pri"':'')+'>Save</button></div>';
   }
   el.innerHTML=h;
   var q=function(s){return el.querySelector(s)};
@@ -2176,6 +2231,9 @@ function mapBottom(){
     startCapture();
   };
   if(q('#mTools'))q('#mTools').onclick=toolsSheet;
+  if(q('#lWalk'))q('#lWalk').onclick=function(){startMotion();startWalk();mapBottom()};
+  if(q('#lPlan'))q('#lPlan').onclick=planWaySheet;
+  if(q('#lDet'))q('#lDet').onclick=function(){S.homeTools=false;if(!draftWay(S.draft))S.way='gps';S.tab='measure';render()};
   if(q('#mSplitV'))q('#mSplitV').onclick=function(){openSplit()};
   if(q('#mSave'))q('#mSave').onclick=mapSave;
   if(q('#mBack'))q('#mBack').onclick=function(){var id=M.view.id;M.view=null;S.tab='plots';S.viewId=id;render()};
@@ -2494,7 +2552,7 @@ function placeTapeShape(make,at){
     saveDraft();closeSheet();if(typeof SK!=='undefined'&&SK.open){SK.open=false;skStore();$('#skv').style.display='none';document.body.style.overflow=''}
     M.ring=-1;M.split=null;M.view=null;M.refit=true;S.tab='map';render();gcPhotos();
     if(where==='gps')toast('Plot placed where you stand. If the land is somewhere else: Tools → Move or turn → To middle');
-    else if(where==='else'){toolMove();toast('Plot is on the map. Move the map to your land, then tap To middle')}
+    else if(where==='else'){toolMove();var gg=S.gps;if(gg.lat!=null&&geoDist({lat:gg.lat,lon:gg.lon},org)<200){setTimeout(function(){openPop('search')},50);toast('Search the place of your land, then tap To middle')}else toast('Plot is on the map. Move the map to your land, then tap To middle')}
     else if(where==='skmap'){MS.lat=org.lat;MS.lon=org.lon;toast('Plot placed where you drew it on the satellite map')}
     else toast('Plot placed in the middle of the map. Use Tools → Move or turn the plot to put it on the land');
   };
@@ -2503,7 +2561,7 @@ function placeTapeShape(make,at){
     if(S.draft.corners.length)choose('Replace the current points?','The points of the current plot will be replaced by the plot drawn from the tape lengths.',[{label:'Replace',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok)go(org,where)});
     else go(org,where);
   };
-  if(S.tab!=='map'&&fresh)choose('Where is this plot?','You are standing at a GPS spot now. Is the plot on the land where you stand, or is it another place?',[{label:'Here, where I stand',val:'gps',cls:'pri'},{label:'Another place',val:'else'},{label:'Cancel',val:false}]).then(function(v){
+  if(fresh)choose('Where is this plot?','You are standing at a GPS spot now. Is the plot on the land where you stand, or is it another place?',[{label:'Here, where I stand',val:'gps',cls:'pri'},{label:'Another place',val:'else'},{label:'Cancel',val:false}]).then(function(v){
     if(!v)return;
     if(v==='gps'&&S.gps.lat!=null)start({lat:S.gps.lat,lon:S.gps.lon},'gps');
     else start({lat:MS.lat,lon:MS.lon},'else');
@@ -3364,7 +3422,7 @@ function viewPlotOnMap(p){
 function renderMap(){
   if(S.tab!=='map')return;
   if(M.ring>=0&&(M.view||!S.draft.holes[M.ring]))M.ring=-1;
-  $('#app').innerHTML='<div id="mapwrap"><canvas id="mapc"></canvas><div id="mpanel"></div>'
+  $('#app').innerHTML='<div id="mapwrap"><canvas id="mapc"></canvas><div id="lmode" role="tablist">'+[['area','Area'],['dist','Distance'],['point','Point']].map(function(m){return'<button data-lm="'+m[0]+'" role="tab"'+((MS.lm||'area')===m[0]?' class="on"':'')+'>'+m[1]+'</button>'}).join('')+'</div><div id="mpanel"></div>'
     +'<div id="mctl"><button class="mc" id="mZi" aria-label="Zoom in">&#65291;</button><button class="mc" id="mZo" aria-label="Zoom out">&#65293;</button><button class="mc" id="mLoc" aria-label="My location">&#9678;</button><button class="mc" id="mFit" aria-label="Fit plot">&#10530;</button><button class="mc" id="mSrch" aria-label="Search place">&#128269;</button><button class="mc" id="mLay" aria-label="Map options">&#9776;</button></div>'
     +'<div id="mpop"></div><div id="mbot"><div id="minfo"><div id="msc"><i></i><span></span></div><div id="mattr">'+(M.naFlag?'<b>Sharper pictures are not available here. Showing the best available.</b><br>':'')+ATTR+'</div></div><div id="mtb"></div></div></div>';
   M.cv=$('#mapc');M.cx=M.cv.getContext('2d');M.lastPanel='';M.lastScale='';M.ptrs={};M.g=null;M.pop=null;M.loupe=null;
@@ -3379,6 +3437,7 @@ function renderMap(){
   $('#mFit').onclick=function(){if(fitCorners(cur())){scheduleDraw();saveView()}else toast('No points to fit yet')};
   $('#mSrch').onclick=function(){openPop('search')};
   $('#mLay').onclick=function(){openPop('layers')};
+  document.querySelectorAll('#lmode button').forEach(function(b){b.onclick=function(){landMode(b.dataset.lm)}});
   mapBottom();
   var C=cur(),g=S.gps;
   if(M.view||M.refit||!M.inited){
@@ -3429,7 +3488,7 @@ function planWaySheet(){
     +'<button class="opt" data-m="photo"><span class="ic">&#128247;</span><span><b>Photo of the paper plan</b><small>The sketch is made from the photo.</small></span></button>'
     +'<button class="opt" data-m="tape"><span class="ic">&#128209;</span><span><b>Tape lengths in a list</b><small>Type the sides and crosses.</small></span></button>'
     +'<div class="row" style="margin-top:10px"><button id="npB">&larr; Back</button><button id="npX">Cancel</button></div>');
-  $('#npB').onclick=newPlotSheet;$('#npX').onclick=closeSheet;
+  $('#npB').onclick=closeSheet;$('#npX').onclick=closeSheet;
   $('#sheet').onclick=function(e){var b=e.target.closest('button[data-m]');if(!b)return;closeSheet();beginPlot(b.dataset.m)};
 }
 function beginPlot(m){
@@ -3439,8 +3498,8 @@ function beginPlot(m){
     if(m==='sk')skOpen();
     else if(m==='photo'){skOpen();skPhotoSheet()}
     else if(m==='tape'){S.tab='measure';render();tapeSheet()}
-    else if(m==='map'){M.refit=true;S.tab='map';render()}
-    else{S.way='gps';S.tab='measure';render();startGPS(true)}
+    else if(m==='map'){M.refit=true;MS.lm='area';saveView();S.tab='map';render()}
+    else{S.way='gps';MS.lm='area';saveView();S.tab='map';render();startGPS(true)}
   };
   var an=anOf(d);
   if(!d.corners.length&&!sk0){start();return}
@@ -3553,9 +3612,9 @@ function renderMeasure(){
   if(q('#bSketch'))q('#bSketch').onclick=skOpen;
   document.querySelectorAll('.hpl').forEach(function(b){b.onclick=function(){S.viewId=b.dataset.id;S.tab='plots';render()}});
   if(q('#hplAll'))q('#hplAll').onclick=function(){S.viewId=null;S.kind='';S.filter='';S.tab='plots';render()};
-  if(q('#bNewPlot'))q('#bNewPlot').onclick=newPlotSheet;
+  if(q('#bNewPlot'))q('#bNewPlot').onclick=function(){if(way&&!S.homeTools)beginPlot('map');else goLand()};
   if(q('#bHome'))q('#bHome').onclick=function(){S.homeTools=true;renderMeasure();window.scrollTo(0,0)};
-  if(q('#bCont'))q('#bCont').onclick=function(){S.homeTools=false;renderMeasure();window.scrollTo(0,0)};
+  if(q('#bCont'))q('#bCont').onclick=function(){S.homeTools=false;MS.lm='area';saveView();S.tab='map';render()};
   if(q('#bWayX'))q('#bWayX').onclick=function(){S.way='';renderMeasure()};
   if(q('#bSketchNew'))q('#bSketchNew').onclick=function(){choose('Start a new sketch?','Your sketch ('+d.sk.pts.length+' corners) will be removed from this draft.',[{label:'Start new',val:true,cls:'danger'},{label:'Keep it',val:false}]).then(function(ok){if(ok){d.sk=null;saveDraft();gcPhotos();skOpen()}})};
   if(q('#bWalk'))q('#bWalk').onclick=startWalk;
@@ -4133,7 +4192,7 @@ function toolTile(t){return'<button class="tt" data-mt="'+t.id+'"'+(t.id==='ar'?
 function homeGroups(){var by={};MTOOLS.forEach(function(t){by[t.id]=t});
   return MGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(id){return by[id]}).map(function(id){return toolTile(by[id])}).join('')+'</div>'}).join('')}
 var MTOOLS=[
-  {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){newPlotSheet()}},
+  {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){goLand()}},
   {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'\ud83d\udcd0',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
   {id:'compass',n:'Compass',c:'#d63a3a',i:'🧭',go:compassTool},
   {id:'level',n:'Level & slope',c:'#2a9d4f',i:'⚖️',go:function(){levelTool('flat')}},
@@ -4335,7 +4394,7 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v53 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v54 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -4394,7 +4453,7 @@ function appBack(){
   if(S.tab==='map'&&M.edit&&$('#eDone')){$('#eDone').click();return true}
   if(S.tab==='map'&&M.view&&$('#mBack')){$('#mBack').click();return true}
   if(S.tab==='measure'&&draftWay(S.draft)&&!S.homeTools&&!S.cap&&!S.walk){S.homeTools=true;renderMeasure();return true}
-  if(S.tab!=='measure'){leaveModes();S.tab='measure';S.viewId=null;M.view=null;render();return true}
+  if(S.tab!=='measure'){if(S.tab==='map')S.homeTools=true;leaveModes();S.tab='measure';S.viewId=null;M.view=null;render();return true}
   return false;
 }
 function androidBack(){var P=capP();if(appBack())return;if(P&&P.App&&P.App.exitApp)P.App.exitApp()}

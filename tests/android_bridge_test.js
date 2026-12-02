@@ -29,13 +29,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(await page.evaluate(() => typeof window.__back === 'function' && window.__log.indexOf('listen:backButton') >= 0), 'the app listens for the Android Back button');
   await tab(page, 'plots'); await page.evaluate(() => window.__back()); await page.waitForTimeout(250);
   ok(await page.isVisible('#bNewPlot') && !(await page.evaluate(() => window.__exited)), 'Back on another tab goes to Home and does not leave the app');
-  await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]');
+  await page.click('#bNewPlot'); await page.waitForSelector('#lmode'); await page.click('#lPlan'); await page.waitForSelector('#sheet button[data-m]');
   await page.evaluate(() => window.__back()); await page.waitForTimeout(250);
   ok(!(await page.isVisible('#sheet button[data-m]')) && !(await page.evaluate(() => window.__exited)), 'Back closes an open sheet first');
+  await page.evaluate(() => window.__back()); await page.waitForTimeout(250);
+  ok(await page.isVisible('#bNewPlot') && !(await page.evaluate(() => window.__exited)), 'Back on the Land screen goes to Home');
   await TH.startWay(page, 'sk'); await page.waitForSelector('#skv', { state: 'visible' });
   await page.evaluate(() => window.__back()); await page.waitForTimeout(300);
   ok(!(await page.isVisible('#skv')) && !(await page.evaluate(() => window.__exited)), 'Back closes the sketch screen');
   await page.evaluate(() => window.__back()); await page.waitForTimeout(250);
+  if (!(await page.evaluate(() => window.__exited))) { ok(await page.isVisible('#bNewPlot'), 'Back from the Land screen goes to Home'); await page.evaluate(() => window.__back()); await page.waitForTimeout(250); }
   ok(await page.evaluate(() => window.__exited) === 1, 'Back on Home leaves the app');
   await tab(page, 'more');
   const t = await page.innerText('#app');

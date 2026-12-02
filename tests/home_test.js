@@ -19,7 +19,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   const lsDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1') || '{"corners":[]}'));
   const home = async () => { await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); };
   const tab = () => page.$eval('nav button.on', e => e.dataset.tab);
-  const pick = async (m) => { await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]'); if (m === 'sk' || m === 'photo' || m === 'tape') { await page.click('#sheet button[data-m=plan]'); await page.waitForSelector('#sheet button[data-m="' + m + '"]'); } await page.click('#sheet button[data-m="' + m + '"]'); };
+  const pick = async (m) => { await TH.startWay(page, m); };
   const closeAny = async () => { await page.evaluate(() => { const o = document.querySelector('#ov'); if (o && o.classList.contains('on')) o.click(); }); await page.waitForTimeout(150); };
   const setDraft = async (x) => { await page.evaluate((v) => localStorage.setItem('lm.draft.v1', JSON.stringify(v)), x); await page.reload(); await page.waitForTimeout(500); };
   const base = { name: '', place: '', notes: '', mode: 'corners', holes: [], rec: null, tape: null };
@@ -52,20 +52,19 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
 
   // ---- the chooser: three ways, the third has three more
   ok(!(await page.$('#pNew')), 'Plots tab has no second Measure button (it is on Home)');
-  await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]');
-  const ways = await page.$$eval('#sheet button[data-m]', a => a.map(e => e.dataset.m));
-  ok(JSON.stringify(ways) === JSON.stringify(['gps', 'map', 'plan']), 'the chooser offers 3 ways: ' + ways.join(', '));
-  await page.click('#sheet button[data-m=plan]'); await page.waitForSelector('#npB');
+  await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bNewPlot'); await page.waitForSelector('#lmode');
+  ok(await tab() === 'map' && await page.isVisible('#mGps') && await page.isVisible('#lWalk') && await page.isVisible('#lPlan') && await page.isVisible('#lDet'), 'Measure land opens the Land screen: GPS corner, Walk, Sketch / tape, Details');
+  await page.click('#lPlan'); await page.waitForSelector('#npB');
   const plan3 = await page.$$eval('#sheet button[data-m]', a => a.map(e => e.dataset.m));
   ok(JSON.stringify(plan3) === JSON.stringify(['sk', 'photo', 'tape']), 'the plan way offers sketch, photo and tape lengths: ' + plan3.join(', '));
-  await page.click('#npB'); await page.waitForSelector('#sheet button[data-m=gps]'); ok(true, 'Back returns to the three ways'); await closeAny();
+  await page.click('#npB'); await page.waitForTimeout(150); ok(!(await page.$eval('#ov', e => e.classList.contains('on'))), 'Back closes the plan ways');
   await home(); await pick('sk'); await page.waitForSelector('#skSvg', { state: 'visible' });
   ok(/Step 1/.test(await page.innerText('#skPanel')), 'Plan > Draw a sketch opens a blank sketch'); await page.click('#skX'); await page.waitForTimeout(200);
   await home(); await pick('photo'); await page.waitForSelector('#phCam', { state: 'attached' }); ok(true, 'Plan > Photo of the paper plan opens the photo choices'); await page.keyboard.press('Escape'); await closeAny();
   if (await page.isVisible('#skSvg')) await page.click('#skX'); await page.waitForTimeout(200);
   await home(); await pick('tape'); await page.waitForSelector('#tN'); ok(true, 'Plan > Tape lengths opens the tape list'); await closeAny();
-  await home(); await pick('map'); await page.waitForSelector('#mapc'); ok(true, 'I am looking at the map opens the map');
-  await home(); await pick('gps'); await page.waitForTimeout(200);
+  await TH.startWay(page, 'map'); await page.waitForSelector('#mapc'); ok(true, 'the Land screen is the map');
+  await TH.startWay(page, 'gps'); await page.waitForTimeout(200);
   ok(await page.isVisible('#bCap') && await tab() === 'measure' && /Plot in progress/.test(await page.innerText('#app')) && /GPS on the land/.test(await page.innerText('.ph')), 'I am on the land shows the GPS capture button');
   ok(/Capture corner 1/.test(await page.innerText('#bCap')) && await page.isVisible('#bWayX') && await page.isVisible('#mmc'), 'with the first corner to take, the small map and a Cancel button are shown');
   await page.click('#bWayX'); await page.waitForTimeout(150);
@@ -88,7 +87,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   ok((await lsDraft()).place === 'Near the well', 'the place typed on Home is kept in the draft');
 
   // unsaved plot: save it first / throw it away
-  await page.click('#bNewPlot'); await page.waitForSelector('#sheet button[data-m]'); await page.click('#sheet button[data-m=plan]'); await page.click('#sheet button[data-m=sk]'); await page.waitForTimeout(250);
+  await page.click('#bNewPlot'); await page.waitForTimeout(250);
   const askT = await page.innerText('#sheet');
   ok(/not saved yet/.test(askT) && /Save it, then start new/.test(askT) && /Throw it away/.test(askT) && /Keep working/.test(askT), 'it asks what to do with the unsaved plot');
   await page.click('#sheet button:has-text("Keep working")'); await page.waitForTimeout(150);
@@ -98,7 +97,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   const pl = await lsPlots(); ok(pl.length === 5 && pl[0].name === 'Half done' && pl[0].place === 'Near the well' && (await lsDraft()).corners.length === 0, 'Save it, then start new: the plot is saved with its name and place, and a blank sketch opens');
   await page.click('#skX'); await page.waitForTimeout(200);
   await setDraft(d);
-  await pick('map'); await page.waitForTimeout(250);
+  await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bNewPlot'); await page.waitForTimeout(250);
   await page.click('#sheet button:has-text("Throw it away")'); await page.waitForSelector('#mapc');
   ok((await lsPlots()).length === 5 && (await lsDraft()).corners.length === 0, 'Throw it away: nothing is saved and the draft is empty');
 

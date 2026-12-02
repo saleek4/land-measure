@@ -82,7 +82,7 @@ const V = [[110, 100], [660, 80], [720, 360], [420, 520], [90, 430]];   // the p
   await page.screenshot({ path: TH.shot('sk_photo_cross.png') });
 
   // ---- reopen: the photo comes back
-  await page.click('#skX'); await page.waitForTimeout(200); await page.click('#bSketch'); await page.waitForSelector('#skSvg'); await page.waitForTimeout(400);
+  await page.click('#skX'); await page.waitForTimeout(200); await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bSketch'); await page.waitForSelector('#skSvg'); await page.waitForTimeout(400);
   ok(await nC() === 5 && (await page.$eval('#skBgI', e => getComputedStyle(e).display)) !== 'none', 'reopening shows the corners and the photo again');
   // photo sheet: hide, then remove
   await page.click('#skMore'); await page.click('#mPh'); await page.waitForSelector('#phHide');
