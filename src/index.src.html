@@ -41,7 +41,7 @@ nav button b svg{display:block;margin:0 auto 2px}
 #cvx .kp button{font-size:24px;font-weight:600;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
 #cvx .kp button[data-k=back],#cvx .kp button[data-k=clr],#cvx .kp button[data-k=neg],#cvx .kp button[data-k=swap],#cvx .kp button[data-k=set]{background:var(--soft);border:0;font-size:20px}
 #cvx .kp button[data-k=clr]{color:var(--bad)}
-#sheet{position:relative}.shx{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;border-radius:20px;font-size:24px;line-height:1;background:var(--soft);color:var(--mut);z-index:2}
+#sheet{position:relative}body.adb #sheet{padding-bottom:84px}.shx{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;border-radius:20px;font-size:24px;line-height:1;background:var(--soft);color:var(--mut);z-index:2}
 #sheet>h3:first-of-type{padding-right:44px}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1170,7 +1170,7 @@ function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clea
 var TOOLX=null;function toolStop(){if(TOOLX){var f=TOOLX;TOOLX=null;try{f()}catch(e){}}}
 function sheet(html){toolStop();$('#sheet').innerHTML='<button class="shx" aria-label="Close">&times;</button>'+html;$('#ov').classList.add('on')}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sheet .shx'))closeSheet()});
-function closeSheet(){toolStop();var f=typeof M!=='undefined'&&M&&M.fit;if(f)M.fit=null;$('#ov').classList.remove('on');$('#sheet').innerHTML='';if(f&&typeof scheduleDraw==='function')scheduleDraw()}
+function closeSheet(){toolStop();if(typeof adBanner==='function')adBanner(false);var f=typeof M!=='undefined'&&M&&M.fit;if(f)M.fit=null;$('#ov').classList.remove('on');$('#sheet').innerHTML='';if(f&&typeof scheduleDraw==='function')scheduleDraw()}
 $('#ov').addEventListener('click',function(e){if(e.target===this)closeSheet()});
 function choose(title,msg,opts){return new Promise(function(res){
   sheet('<h3>'+esc(title)+'</h3><div class="mut">'+msg+'</div><div class="row">'+opts.map(function(o,i){return'<button data-i="'+i+'" class="'+(o.cls||'')+'">'+esc(o.label)+'</button>'}).join('')+'</div>');
@@ -2152,7 +2152,7 @@ function openPop(kind){
   }
 }
 // ---------- Land screen: Area / Distance / Point on the one map ----------
-function goLand(){S.homeTools=false;MS.lm='area';saveView();S.tab='map';render()}
+function goLand(){var go=function(){S.homeTools=false;MS.lm='area';saveView();S.tab='map';render()};if(landWall(go))return;adGate(go)}
 function landMode(k){if(k!=='dist'&&k!=='point')k='area';MS.lm=k;if(k!=='area'&&MS.add!=='tap'&&MS.add!=='centre'){MS.add='tap';M.edit=null}saveView();M.lastPanel='';
   document.querySelectorAll('#lmode button').forEach(function(b){b.classList.toggle('on',b.dataset.lm===k)});mapBottom();scheduleDraw()}
 function lmD(){if(!MS.dist||typeof MS.dist!=='object')MS.dist={a:null,b:null};return MS.dist}
@@ -3409,6 +3409,7 @@ function saveParts(){
 function mapSave(){
   var d=S.draft,an=anOf(d);
   if(!an){toast('Add at least 3 points first');return}
+  if(saveWall(d))return;
   var u=S.settings.unit;
   sheet('<h3>'+(d.editId?'Save changes':'Save plot')+'</h3><div class="mut">'+fa(an.net,u)+' '+UNIT[u].l+(an.holeArea>0?' (excluding '+fa(an.holeArea,u)+')':'')+' · perimeter '+fmtLen(an.per)+' · '+methLabel(an.meth)+'</div>'+(an.cross?'<div class="warnbox">Boundary lines cross each other. Check the point order before you save.</div>':'')
     +'<label>Plot name</label><input id="sN" placeholder="e.g. Home plot" value="'+esc(d.name)+'" autocomplete="off"><label>Place</label><input id="sP" placeholder="e.g. Malappuram, survey no." value="'+esc(d.place)+'" autocomplete="off"><label>Notes (optional)</label><input id="sNo" value="'+esc(d.notes)+'" autocomplete="off"><div class="row"><button class="pri" id="sOk">Save plot</button><button id="sCan">Cancel</button></div>');
@@ -3463,7 +3464,7 @@ document.addEventListener('click',function(e){
   var pf=UNIT[S.settings.pref]?S.settings.pref:S.settings.unit,order=UNIT_CORE.indexOf(pf)<0?UNIT_CORE.concat([pf]):UNIT_CORE,i=order.indexOf(S.settings.unit);S.settings.unit=order[(i+1)%order.length];saveSettings();
   var y=window.scrollY;render();window.scrollTo(0,y);
 });
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){leaveModes();S.tab=b.dataset.tab;S.viewId=null;M.view=null;render()}});
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){var t=b.dataset.tab,go=function(){leaveModes();S.tab=t;S.viewId=null;M.view=null;render()};if(t==='map'&&S.tab!=='map'){if(landWall(go))return;adGate(go)}else go()}});
 
 function canMRedo(){var r=M.mrdo&&M.mrdo[M.mrdo.length-1];if(r&&r.len===S.draft.corners.length)return true;M.mrdo=[];return false}
 // how a saved plot was made: sketch, plan (tape lengths), map (satellite points) or gps
@@ -3623,7 +3624,7 @@ function renderMeasure(){
   if(q('#bSave'))q('#bSave').onclick=savePlot;
   if(q('#bToMap'))q('#bToMap').onclick=function(){M.refit=true;S.tab='map';render()};
   if(q('#bConv'))q('#bConv').onclick=function(){convSheet('land')};
-  document.querySelectorAll('button[data-mt]').forEach(function(b){b.onclick=function(){var t=MTOOLS.filter(function(x){return x.id===b.dataset.mt})[0];if(t)t.go()}});
+  document.querySelectorAll('button[data-mt]').forEach(function(b){b.onclick=function(){var t=MTOOLS.filter(function(x){return x.id===b.dataset.mt})[0];if(t)toolGo(t)}});
   document.querySelectorAll('button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
   if(q('#bTape'))q('#bTape').onclick=function(){tapeSheet()};
   if(q('#bField'))q('#bField').onclick=fpSheet;
@@ -3653,7 +3654,9 @@ function commitDraft(d){
 }
 function savePlot(){
   var d=S.draft,an=anOf(d);if(!an)return;
+  if(saveWall(d))return;
   var p=commitDraft(d),was=!!d.editId;
+  if(!was&&limOn()&&!isPro())freeCount();
   savePlots();
   S.draft=blankDraft(d.mode);saveDraft();M.ring=-1;S.way='';
   S.tab='plots';S.viewId=p.id;render();toast(was?'Changes saved':'Saved');setTimeout(backupAsk,600);
@@ -3772,10 +3775,10 @@ function renderDetail(p){
   $('#bSplit').onclick=function(){if(an.cross){toast('The boundary lines cross. Fix the plot first');return}viewPlotOnMap(p);openSplit()};
   $('#bRec').onclick=function(){recSheet(p,function(){renderDetail(p)})};
   $('#bShare').onclick=function(){share(p.name,summary(p,an))};
-  $('#bGeo').onclick=function(){share(p.name+' GeoJSON',geojson([p]),fileBase(p)+'.geojson','application/geo+json')};
-  $('#bKml').onclick=function(){share(p.name+' KML',kmlOf([p]),fileBase(p)+'.kml','application/vnd.google-earth.kml+xml')};
-  $('#bPdf').onclick=function(){planBlob(p,an,'pdf').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.pdf')}).catch(function(){toast('Could not make the PDF')})};
-  $('#bPng').onclick=function(){planBlob(p,an,'png').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.png')}).catch(function(){toast('Could not make the picture')})};
+  $('#bGeo').onclick=function(){adGate(function(){share(p.name+' GeoJSON',geojson([p]),fileBase(p)+'.geojson','application/geo+json')})};
+  $('#bKml').onclick=function(){adGate(function(){share(p.name+' KML',kmlOf([p]),fileBase(p)+'.kml','application/vnd.google-earth.kml+xml')})};
+  $('#bPdf').onclick=function(){adGate(function(){planBlob(p,an,'pdf').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.pdf')}).catch(function(){toast('Could not make the PDF')})})};
+  $('#bPng').onclick=function(){adGate(function(){planBlob(p,an,'png').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.png')}).catch(function(){toast('Could not make the picture')})})};
   $('#bDel').onclick=function(){choose('Delete this plot?',esc(p.name)+(sbOn()&&AC.u?' will be removed from this phone and from your account.':' will be removed from this phone.'),[{label:'Delete',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok){S.plots=S.plots.filter(function(x){return x.id!==p.id});savePlots();S.viewId=null;renderPlots();gcPhotos()}})};
   $('#bRename').onclick=function(){
     sheet('<h3>Rename</h3><label>Name</label><input id="rN" value="'+esc(p.name)+'"><label>Place</label><input id="rP" value="'+esc(p.place)+'"><div class="row"><button class="pri" id="rOk">Save</button><button id="rNo">Cancel</button></div>');
@@ -4191,6 +4194,150 @@ var MGROUPS=[['Measure',['compass','level','height','ar','ruler','angle','count'
 function toolTile(t){return'<button class="tt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+'>'+icoSvg(t.id)+'<span>'+esc(t.n)+'</span></button>'}
 function homeGroups(){var by={};MTOOLS.forEach(function(t){by[t.id]=t});
   return MGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(id){return by[id]}).map(function(id){return toolTile(by[id])}).join('')+'</div>'}).join('')}
+// ---------- v55: Pro plan, ads, phone check before a tool opens ----------
+// Ads and the free limit live only in the Android app (Google Play billing, AdMob). Both stay OFF until the owner's
+// AdMob ad units and Play products exist (MON.ads / MON.pro). Testers switch both on with 7 taps on the About version line.
+var MON={ads:false,pro:false,free:1,
+  ad:{inter:'ca-app-pub-3940256099942544/1033173712',banner:'ca-app-pub-3940256099942544/9214589741',test:true},
+  gap:120000,   // at least 2 minutes between two full-screen ads
+  sub:'pro',plans:[['day','Pro for 1 day','₹19'],['month','Pro for 1 month','₹79']],life:'pro_lifetime',lifeP:'₹499'};
+var MK={pro:'lm.pro.v1',use:'lm.freeuse.v1',test:'lm.montest.v1'};
+function monTest(){try{return localStorage.getItem(MK.test)==='1'}catch(e){return false}}
+function limOn(){return (MON.pro||monTest())&&(!!capP()||monTest())}
+function adsOn(){return (MON.ads||monTest())&&!!adP()&&!isPro()}
+function proGet(){try{return JSON.parse(localStorage.getItem(MK.pro)||'null')||{}}catch(e){return{}}}
+function proSet(o){try{localStorage.setItem(MK.pro,JSON.stringify(o))}catch(e){}}
+function isPro(){var p=proGet();return !!(p.life||(p.until&&p.until>Date.now()))}
+function freeUsed(){try{return +(localStorage.getItem(MK.use)||0)||0}catch(e){return 0}}
+function freeLeft(){return Math.max(0,MON.free-freeUsed())}
+function freeCount(){try{localStorage.setItem(MK.use,String(freeUsed()+1))}catch(e){}}
+function npP(){var P=capP();return P&&P.NativePurchases}
+function adP(){var P=capP();return P&&P.AdMob}
+// ask Google Play what this account owns (subscription "pro" day/month, or "pro_lifetime")
+function proSync(){
+  var NP=npP();if(!NP)return Promise.resolve(isPro());
+  return Promise.all([NP.getPurchases({productType:'subs'}).catch(function(){return null}),NP.getPurchases({productType:'inapp'}).catch(function(){return null})]).then(function(r){
+    if(!r[0]&&!r[1])return isPro();
+    var o={t:Date.now()},now=Date.now();
+    [].concat(r[0]&&r[0].purchases||[],r[1]&&r[1].purchases||[]).forEach(function(t){
+      if(t.purchaseState!=null&&String(t.purchaseState)!=='1')return;
+      if(t.productIdentifier===MON.life)o.life=true;
+      else if(t.productIdentifier===MON.sub){var e=t.expirationDate?Date.parse(t.expirationDate):now+864e5;if(e>now)o.until=Math.max(o.until||0,e)}});
+    proSet(o);if(isPro())adBanner(false);return isPro()});
+}
+function payWall(why,extra){
+  var NP=npP();
+  sheet('<h3>Measure All Pro</h3>'+(why?'<div class="small" style="margin-bottom:6px">'+why+'</div>':'')
+    +'<ul class="tips small"><li><b>Unlimited</b> land measurements</li><li><b>No ads</b></li><li>Plots you already saved always stay yours</li></ul>'
+    +'<div id="pwL" class="mut small">'+(NP?'Getting prices from Google Play ...':'Pro is bought inside the Measure All app from Google Play.')+'</div><div id="pwB"></div>'
+    +'<div class="row" style="margin-top:10px">'+(NP?'<button id="pwR">Restore purchase</button>':'')+(extra?'<button id="pwE">'+esc(extra.label)+'</button>':'')+'<button id="pwX">Not now</button></div>');
+  $('#pwX').onclick=closeSheet;
+  if(extra)$('#pwE').onclick=function(){closeSheet();extra.fn()};
+  if(!NP)return;
+  $('#pwR').onclick=function(){toast('Checking Google Play ...');(NP.restorePurchases?NP.restorePurchases():Promise.resolve()).catch(function(){}).then(proSync).then(function(ok){toast(ok?'Pro is on':'No Pro purchase on this Google account');if(ok){closeSheet();render()}})};
+  Promise.all([NP.getProducts({productIdentifiers:[MON.sub],productType:'subs'}).catch(function(){return{}}),NP.getProducts({productIdentifiers:[MON.life],productType:'inapp'}).catch(function(){return{}})]).then(function(r){
+    var b=$('#pwB'),l=$('#pwL');if(!b)return;var opts=[],sp=r[0].products||[],lp=(r[1].products||[])[0];
+    MON.plans.forEach(function(p){var x=sp.filter(function(q){return q.identifier===p[0]})[0];if(x)opts.push({k:'s:'+p[0],n:p[1],pr:x.priceString||p[2]})});
+    if(lp)opts.push({k:'l',n:'Pro for life (pay once)',pr:lp.priceString||MON.lifeP});
+    if(!opts.length){l.textContent='Pro is not on sale yet. Please try again later.';return}
+    l.textContent='';
+    b.innerHTML=opts.map(function(o,i){return'<button data-pw="'+o.k+'"'+(i===opts.length-1?' class="pri"':'')+' style="width:100%;margin-top:6px">'+esc(o.n)+' &middot; '+esc(o.pr)+'</button>'}).join('');
+    b.querySelectorAll('[data-pw]').forEach(function(x){x.onclick=function(){proBuy(x.dataset.pw)}});
+  });
+}
+function proBuy(k){
+  var NP=npP();if(!NP)return;
+  var o=k==='l'?{productIdentifier:MON.life,productType:'inapp'}:{productIdentifier:MON.sub,planIdentifier:k.slice(2),productType:'subs'};
+  NP.purchaseProduct(o).then(proSync).then(function(ok){if(ok){closeSheet();toast('Thank you! Pro is on');render()}else toast('Payment is not finished yet')},
+    function(e){toast(/cancel/i.test(String(e&&(e.message||e)))?'Payment cancelled':'Payment did not go through')});
+}
+// free version: one land measurement. true = the paywall is shown instead
+function landWall(go){
+  if(!limOn()||isPro()||freeLeft()>0||(S.draft&&S.draft.corners&&S.draft.corners.length))return false;
+  payWall('You have used your free land measurement. Get Pro to measure as many plots as you like.',go?{label:'Only look at the map',fn:function(){adGate(go)}}:null);
+  return true;
+}
+function saveWall(d){
+  if(d.editId||!limOn()||isPro()||freeLeft()>0)return false;
+  payWall('The free version measures '+MON.free+' land plot. Your points are kept. Get Pro to save this plot and measure as many as you like.');return true;
+}
+// ---- ads (AdMob, Android app, free users only) ----
+var AD={init:false,ready:false,busy:false,shown:false,last:0,ban:false,next:null};
+function adInit(){
+  var A=adP();if(AD.init||!A||!adsOn())return;AD.init=true;
+  try{
+    A.addListener('interstitialAdLoaded',function(){AD.ready=true});
+    A.addListener('interstitialAdFailedToLoad',function(){AD.ready=false});
+    A.addListener('interstitialAdShowed',function(){AD.shown=true});
+    A.addListener('interstitialAdDismissed',adDone);
+    A.addListener('interstitialAdFailedToShow',adDone);
+  }catch(e){}
+  Promise.resolve(A.initialize({initializeForTesting:MON.ad.test})).then(function(){
+    if(A.requestConsentInfo)return A.requestConsentInfo().then(function(c){if(c&&c.isConsentFormAvailable&&c.status==='REQUIRED'&&A.showConsentForm)return A.showConsentForm()}).catch(function(){});
+  }).then(adLoad).catch(function(){});
+}
+function adLoad(){var A=adP();if(!A||AD.ready||AD.busy||!adsOn())return;Promise.resolve(A.prepareInterstitial({adId:MON.ad.inter,isTesting:MON.ad.test})).then(function(){AD.ready=true},function(){AD.ready=false})}
+function adDone(){if(!AD.busy)return;AD.busy=false;AD.ready=false;var f=AD.next;AD.next=null;if(f)f();setTimeout(adLoad,1500)}
+// a full-screen ad first, then fn (no ad: fn at once). At most one every MON.gap ms.
+function adGate(fn){
+  if(!adsOn()||AD.busy){fn();return}
+  if(!AD.init)adInit();
+  if(!AD.ready||Date.now()-AD.last<MON.gap){adLoad();fn();return}
+  var A=adP();AD.busy=true;AD.shown=false;AD.last=Date.now();AD.next=fn;
+  Promise.resolve(A.showInterstitial()).catch(adDone);
+  setTimeout(function(){if(AD.busy&&!AD.shown)adDone()},5000);
+}
+function adBanner(on){
+  var A=adP();if(!A)return;
+  if(on&&adsOn()){if(AD.ban)return;AD.ban=true;document.body.classList.add('adb');
+    Promise.resolve(A.showBanner({adId:MON.ad.banner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:MON.ad.test})).catch(function(){AD.ban=false;document.body.classList.remove('adb')})}
+  else if(!on&&AD.ban){AD.ban=false;document.body.classList.remove('adb');Promise.resolve(A.removeBanner()).catch(function(){})}
+}
+// ---- phone check: a tool opens only when this phone can do it (everyone, free or Pro) ----
+function oriProbe(){
+  return new Promise(function(res){
+    var DE=window.DeviceOrientationEvent;if(!DE){res('no motion sensor support in this browser');return}
+    var type=('ondeviceorientationabsolute' in window)?'deviceorientationabsolute':'deviceorientation',tm=null,done=false;
+    var fin=function(r){if(done)return;done=true;clearTimeout(tm);window.removeEventListener(type,h,true);res(r)};
+    var h=function(e){if(e.alpha==null&&e.beta==null&&e.webkitCompassHeading==null)return;fin(null)};
+    var go=function(){window.addEventListener(type,h,true);tm=setTimeout(function(){fin('this phone gives no motion / compass data to the app')},2500)};
+    if(typeof DE.requestPermission==='function')DE.requestPermission().then(function(r){if(r==='granted')go();else fin('motion permission was not given. Allow it and try again.')},function(){fin('motion permission could not be asked')});
+    else go();
+  });
+}
+function natHas(n){var P=capP();if(!(P&&P.Sensors&&P.Sensors.has))return Promise.resolve(false);return P.Sensors.has({name:n}).then(function(r){return!!(r&&r.ok)},function(){return false})}
+function chkOri(n){return oriProbe().then(function(w){return w?{n:n,why:w}:null})}
+function chkNat(name,n,why,web,webWhy,fix){
+  if(capP()&&capP().Sensors)return natHas(name).then(function(h){return h?null:{n:n,why:why}});
+  return web?null:{n:n,why:webWhy,fix:fix};
+}
+var TOOLCHK={
+  ar:function(){return arOk()?null:{n:'Camera distance (AR)',why:capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore',fix:'Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.'}},
+  compass:function(){return chkOri('Compass')},
+  level:function(){return chkOri('Level')},
+  height:function(){return chkOri('Height')},
+  sound:function(){return(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext))?null:{n:'Sound level',why:'no microphone access on this phone / browser'}},
+  light:function(){return chkNat('light','Light meter','this phone has no light sensor',!!window.AmbientLightSensor,'this phone / browser does not give the light sensor to apps')},
+  baro:function(){return chkNat('pressure','Air pressure','this phone has no air pressure sensor',false,'the web app cannot read the pressure sensor','The Android app can, on phones that have the sensor.')},
+  metal:function(){return chkNat('magnet','Metal (magnetic) detector','this phone has no magnetic sensor',!!window.Magnetometer,'this phone or browser cannot read the magnetic sensor','The Android app can on phones that have the sensor. iPhone Safari does not allow it.')},
+  gps:function(){return navigator.geolocation?null:{n:'Speed & altitude',why:'no GPS access on this phone / browser'}},
+  prayer:function(){return navigator.geolocation?null:{n:'Prayer times',why:'this phone gives no location'}},
+  steps:function(){var P=capP();return(P&&P.Steps)||window.DeviceMotionEvent?null:{n:'Step counter',why:'no motion sensor on this phone / browser'}},
+  speed:function(){return navigator.onLine===false?{n:'Internet speed test',why:'the phone is not connected to the internet',fix:'Turn on mobile data or Wi-Fi and try again.'}:(window.fetch&&window.performance?null:{n:'Internet speed test',why:'this browser cannot time downloads'})}
+};
+var ADREQ={ar:1,height:1,count:1,metal:1,baro:1,angle:1},ADBAN={compass:1,level:1,gps:1,sound:1,light:1,prayer:1,clock:1,steps:1,speed:1};
+function toolGo(t){
+  if(t.id==='land'){t.go();return}
+  var ck=TOOLCHK[t.id],r=ck?ck():null,slow=null;   // called right inside the tap: iPhone asks motion permission only then
+  var go=function(no){
+    clearTimeout(slow);
+    if(no){toolNo(no.n,no.why,no.fix);return}
+    var run=function(){if($('#tchk'))closeSheet();t.go();if(ADBAN[t.id])adBanner(true)};
+    if(ADREQ[t.id])adGate(run);else run();
+  };
+  if(r&&typeof r.then==='function'){slow=setTimeout(function(){sheet('<h3 id="tchk">Checking this phone ...</h3><div class="mut small">Looking for the sensor this tool needs.</div>')},200);r.then(go,function(){go(null)})}
+  else go(r);
+}
 var MTOOLS=[
   {id:'land',n:'Land plot',c:'#dfdf16',i:'◢',go:function(){goLand()}},
   {id:'ar',n:'Distance (AR)',c:'#3399ff',i:'\ud83d\udcd0',go:function(){if(arOk())arHomeSheet();else toolNo('Camera distance (AR)',capP()?'ARCore is not available on this phone':'AR measuring needs the Android app on a phone with ARCore','Typing tape lengths and the map still work. On iPhone you can use the Apple Measure app.')}},
@@ -4394,7 +4541,8 @@ function renderMore(){
   h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small">App version v54 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  if(limOn())h+='<div class="card" id="proCard"><h2>Measure All Pro</h2><div class="small">'+(isPro()?'<b>Pro is on.</b> Unlimited land measurements, no ads.':'Free version: <b>'+freeLeft()+' of '+MON.free+'</b> land measurement left. Pro: unlimited, no ads.')+(monTest()?' <span class="mut">(test mode)</span>':'')+'</div><div class="row" style="margin-top:10px"><button id="bPro" class="pri">'+(isPro()?'Restore / check':'Get Pro')+'</button></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v55 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
@@ -4403,8 +4551,10 @@ function renderMore(){
   $('#sLU').onchange=function(){st.lunit=this.value;saveSettings();renderMore()};
   if($('#bDrive'))$('#bDrive').onclick=function(){backupNow(function(){toast('Backup file ready. Pick Drive in the list');renderMore()})};
   $('#bExp').onclick=function(){backupNow(function(){toast('Backup saved. Keep that file safe');renderMore()})};
-  $('#bGeoAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}share('Land plots GeoJSON',geojson(S.plots),'land-plots.geojson','application/geo+json')};
-  $('#bKmlAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}share('Land plots KML',kmlOf(S.plots),'land-plots.kml','application/vnd.google-earth.kml+xml')};
+  $('#bGeoAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}adGate(function(){share('Land plots GeoJSON',geojson(S.plots),'land-plots.geojson','application/geo+json')})};
+  $('#bKmlAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}adGate(function(){share('Land plots KML',kmlOf(S.plots),'land-plots.kml','application/vnd.google-earth.kml+xml')})};
+  if($('#bPro'))$('#bPro').onclick=function(){payWall('')};
+  var vt=[];$('#abV').onclick=function(){var n=Date.now();vt=vt.filter(function(x){return n-x<3000});vt.push(n);if(vt.length>=7){vt=[];var on=!monTest();try{if(on)localStorage.setItem(MK.test,'1');else localStorage.removeItem(MK.test)}catch(e){}toast('Test mode '+(on?'ON: free limit and test ads':'OFF'));render()}};
   $('#bImp').onclick=function(){
     var fname='';
     sheet('<h3>Import</h3><div class="mut small">Pick a Measure All (or Land Alavu) backup (.json), or a <b>KML</b> or <b>GeoJSON</b> file with plot outlines (from Google Earth or another app). Or paste the text below.</div><input type="file" id="iFile" accept=".json,.geojson,.kml,application/json,application/geo+json,application/vnd.google-earth.kml+xml,text/xml" style="margin-top:10px"><textarea id="iTxt" placeholder="Paste backup, KML or GeoJSON text here" style="margin-top:10px"></textarea><div class="mut small" style="margin-top:6px">KMZ file? Open it in Google Earth and save it as KML first.</div><div class="row"><button class="pri" id="iOk">Import</button><button id="iNo">Cancel</button></div>');
@@ -4462,6 +4612,7 @@ function backArm(){if(capP()||BKG||!window.history||!history.pushState)return;tr
 window.addEventListener('popstate',function(){if(capP())return;BKG=false;if(appBack())backArm()});
 document.addEventListener('click',function(){setTimeout(backArm,0)},true);
 try{var CP=capP();if(CP&&CP.App&&CP.App.addListener)CP.App.addListener('backButton',androidBack)}catch(e){}
+if(capP())setTimeout(function(){proSync().then(adInit,adInit)},1200);   // Pro from Google Play, then ads for free users
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 // auto-start GPS if the user has used the app before (permission already granted)
 try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(r){if(r.state==='granted')startGPS()}).catch(function(){})}}catch(e){}

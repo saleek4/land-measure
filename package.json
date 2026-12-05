@@ -20,7 +20,9 @@
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/filesystem": "^8.0.0",
-    "@capacitor/share": "^8.0.0"
+    "@capacitor/share": "^8.0.0",
+    "@capacitor-community/admob": "8.5.1",
+    "@capgo/native-purchases": "8.11.2"
   },
   "engines": {
     "node": ">=22"

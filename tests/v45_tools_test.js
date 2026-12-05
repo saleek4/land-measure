@@ -58,7 +58,7 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
   let { ctx, page, errs } = await mk(false);
   // compass + Qibla
   await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (okf) => okf({ coords: { latitude: 11.05, longitude: 76.07 } }); });
-  await page.click('button[data-mt=compass]'); await page.waitForTimeout(200);
+  await TH.sensorTap(page, 'button[data-mt=compass]'); await page.waitForTimeout(200);
   await ori(page, 0, 0, 0); await page.click('#cpQb'); await page.waitForTimeout(200);
   const qb = f.qibla(11.05, 76.07).b;
   await ori(page, (360 - 0) % 360, 0, 0); await page.waitForTimeout(100);
@@ -75,7 +75,7 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
   ok(await page.evaluate(() => window.__vib.length) === 2, 'back on the Qibla: buzz again');
   await close(page);
   // level upright in landscape
-  await page.click('button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(200);
+  await TH.sensorTap(page, 'button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(200);
   await ori(page, 0, 0, 90); await page.waitForTimeout(100);
   let lt = await page.innerText('#sheet'); ok(/long side/.test(lt) && /^0\.0/.test(await page.innerText('#lvN')), 'plumb: phone on its long side reads 0.0 and says landscape: ' + (await page.innerText('#lvN')));
   await ori(page, 0, 90, 0); await page.waitForTimeout(100);

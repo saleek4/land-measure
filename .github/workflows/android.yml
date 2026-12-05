@@ -34,6 +34,7 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 0.${{ github.run_number }}.0
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
         run: npm run android:prepare
       - name: Debug APK (for testing on a phone)
         working-directory: android

@@ -116,3 +116,14 @@ if (g4.indexOf('androidx.work:work-runtime') < 0) {
   fs.writeFileSync(bg, g4);
 }
 console.log('android-patch: daily steps added (WorkManager ' + WORKV + ')');
+
+// v55 ads (AdMob, @capacitor-community/admob): the SDK needs the AdMob app id in the manifest, or the app stops at start.
+// ADMOB_APP_ID (GitHub variable) = the owner's real id; until then Google's public TEST app id (shows only test ads).
+const ADMOB = process.env.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713';
+let m6 = fs.readFileSync(mf, 'utf8');
+if (m6.indexOf('com.google.android.gms.ads.APPLICATION_ID') < 0) {
+  if (m6.indexOf('</application>') < 0) fail('</application> not found');
+  m6 = m6.replace('</application>', '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="' + ADMOB + '" />\n    </application>');
+  fs.writeFileSync(mf, m6);
+}
+console.log('android-patch: AdMob app id ' + (process.env.ADMOB_APP_ID ? 'set' : 'TEST'));

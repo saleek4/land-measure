@@ -35,13 +35,13 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await page.click('button[data-mt=light]'); await page.waitForTimeout(300);
   t = await page.innerText('#sheet'); ok(/Light meter is not available/.test(t), 'light meter: not available message'); await page.click('#tnOk');
   // compass with a fake sensor event
-  await page.click('button[data-mt=compass]'); await page.waitForTimeout(300);
+  await TH.sensorTap(page, 'button[data-mt=compass]'); await page.waitForTimeout(300);
   await page.evaluate(() => { const e = new Event('deviceorientationabsolute'); e.alpha = 90; e.beta = 0; e.gamma = 0; e.absolute = true; window.dispatchEvent(e); const e2 = new Event('deviceorientation'); e2.alpha = 90; e2.beta = 0; e2.gamma = 0; e2.absolute = true; window.dispatchEvent(e2); });
   await page.waitForTimeout(200);
   ok(/270/.test(await page.innerText('#cpN')) && /W/.test(await page.innerText('#cpN')), 'compass shows 270 W');
   await page.click('#tlX');
   // level: flat, tilt 3 deg
-  await page.click('button[data-mt=level]'); await page.waitForTimeout(300);
+  await TH.sensorTap(page, 'button[data-mt=level]'); await page.waitForTimeout(300);
   await page.evaluate(() => { for (const ty of ['deviceorientationabsolute', 'deviceorientation']) { const e = new Event(ty); e.alpha = 0; e.beta = 3; e.gamma = 0; window.dispatchEvent(e); } });
   await page.waitForTimeout(200);
   ok(/3\.0/.test(await page.innerText('#lvN')) && /5\.2 %/.test(await page.innerText('#lvS')), 'level: 3 deg = 5.2 % slope');
@@ -51,7 +51,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   // Qibla marker on the compass (fake location)
   await page.evaluate(() => { const x = document.querySelector('#tlX'); if (x) x.click(); }); await page.waitForTimeout(500);
   await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: 11.05, longitude: 76.07 } }); });
-  await page.click('button[data-mt=compass]'); await page.waitForTimeout(300);
+  await TH.sensorTap(page, 'button[data-mt=compass]'); await page.waitForTimeout(300);
   await page.click('#cpQb'); await page.waitForTimeout(200);
   ok(/Qibla \d+/.test(await page.innerText('#cpQt')) && (await page.getAttribute('#cpQ', 'transform')).startsWith('rotate('), 'compass shows the Qibla direction and green dot');
   await page.click('#tlX'); await page.waitForTimeout(300);

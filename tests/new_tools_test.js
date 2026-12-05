@@ -45,7 +45,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await page.click('#prA'); await page.waitForTimeout(100); ok(/Hanafi/.test(await page.innerText('#prA')), 'Asr toggle works');
   await close();
   // plumb
-  await page.click('button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(300); ok(/Plumb/.test(await page.innerText('#sheet')), 'plumb tile opens the upright level'); await close();
+  await TH.sensorTap(page, 'button[data-mt=level]'); await page.waitForTimeout(200); await page.click('#lvU'); await page.waitForTimeout(300); ok(/Plumb/.test(await page.innerText('#sheet')), 'plumb tile opens the upright level'); await close();
   // angle with a photo
   await page.click('button[data-mt=angle]'); await page.waitForTimeout(200);
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#anP')]); await fc.setFiles(TH.root + '/tests/fixtures/angle.png'); await page.waitForTimeout(500);
@@ -84,7 +84,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const lines = await page.$$eval('#rl line', a => a.slice(0, 12).map(l => +l.getAttribute('y1')));
   ok(Math.abs(lines[10] - 80) < 1, 'ruler tick 10 mm is 80 px after calibration to 8 px/mm: ' + lines[10]); await page.click('#rlX');
   // height tool steps
-  await page.click('button[data-mt=height]'); await page.waitForTimeout(400);
+  await TH.sensorTap(page, 'button[data-mt=height]'); await page.waitForTimeout(400);
   t = await page.innerText('#sheet'); ok(/Step 1/.test(t) && /Step 2/.test(t) && /Step 3/.test(t) && /bottom/i.test(t), 'height tool shows clear steps');
   await page.fill('#htD', '20'); await page.waitForTimeout(100); ok(/distance 20 m/.test(await page.innerText('#htR')), 'height: distance step ticks');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));

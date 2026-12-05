@@ -30,6 +30,14 @@ module.exports = {
     if (m === 'gps') { await page.click('#lDet'); await page.waitForTimeout(150); return; }   // the plot details page with the GPS corner card
     if (m === 'sk' || m === 'photo' || m === 'tape') { await page.click('#lPlan'); await page.waitForSelector('#sheet button[data-m=' + m + ']'); await page.click('#sheet button[data-m=' + m + ']'); }
   },
+  // v55: compass / level / height open only after the phone sends motion data; this sends one reading right after the tap
+  async sensorTap(page, sel) {
+    await page.click(sel);
+    for (let i = 0; i < 6; i++) {   // a real sensor streams readings; send a few while the check listens
+      await page.evaluate(() => { for (const ty of ['deviceorientationabsolute', 'deviceorientation']) { const e = new Event(ty); e.alpha = 0; e.beta = 0; e.gamma = 0; window.dispatchEvent(e); } });
+      await page.waitForTimeout(50);
+    }
+  },
   fixture: n => path.join(__dirname, 'fixtures', n),
   shot: n => { fs.mkdirSync(shots, { recursive: true }); return path.join(shots, n); },
   tmp: n => path.join(os.tmpdir(), n),
