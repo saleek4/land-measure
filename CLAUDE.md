@@ -78,6 +78,7 @@ Confirmed by the user (2026-11-26): **Land Alavu** (അളവ് = measurement).
 
 ## Terms and paid plan (decided 2026-11-30, drafts only, NO billing code yet; Pro OFF for first release)
 Owner is not a lawyer, neither is Claude: everything is a template; the lawyer-check list is at the end of `docs/terms-draft.md`. Policy research with URLs and UNVERIFIED marks: `docs/policy-checks.md`.
+- **Brand decided 2026-12-07: Simplekeel Labs** (common name and domain for all the owner's apps; "Simple Solve" clashes with SimpleSolve Inc., US). Domains simplekeel.com/.in/.app and simplekeellabs.* were free on that day; the owner buys them. Pages still say Simple Solve Studio until the owner says to change them; the package id stays.
 - Name **Measure All**; provider **Simple Solve Studio**; no personal name or home address on public pages. Contact and grievance email for all apps: `gajjanji.app@gmail.com` (shared, same as the Gajjanji app). Pages: `terms.html`, `privacy.html`, `delete-account.html` (repo root, Pages).
 - Pro unlocks: export (PDF, PNG, KML, GeoJSON), Best fit, sketch / photo plan, Fit / Split / Exclude, AR distance, Count, Metal. Free: basic measuring, saving, backup, converters, simple tools. Nothing the user made is ever locked.
 - Prices (INR, for testing): Day 19, Month 79 (both PREPAID base plans under one subscription `pro`), Lifetime 499 (one-time product `pro_lifetime`). Fallback if Play rejects the 1-day plan: consumable day pass. Trial: one free 1-day Pro trial inside the app (not a Play offer), once per install.
