@@ -53,4 +53,13 @@ ok(Math.abs(r.area - trueA) < 3 && r.sigA < 3, 'clockwise order: area ' + r.area
 // 7) no lengths: the GPS shape comes back unchanged
 g = T.map(p => ({ x: p.x + gauss(), y: p.y + gauss(), s: 2 })); r = f.netAdjust(g, []);
 ok(Math.abs(r.area - Math.abs(f.polyArea(g))) < 1e-6, 'without lengths the fit is the GPS shape itself');
+// 8) square corners (v56): an L-shaped room from its 6 sides only, drawn roughly, no crosses
+const Lr = [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 3, y: 5 }, { x: 3, y: 9 }, { x: 0, y: 9 }];
+const LL = Lr.map((p, i) => ({ a: i, b: (i + 1) % 6, d: D(p, Lr[(i + 1) % 6]), s: 0.03 }));
+const rough = Lr.map(p => ({ x: p.x * 1.1 + gauss() * 0.4, y: p.y * 0.95 + gauss() * 0.4 }));
+const AA = Lr.map((p, i) => ({ v: i, p: (i + 5) % 6, q: (i + 1) % 6, s: 0.0175 }));
+r = f.netAdjust(rough.map(p => ({ x: p.x, y: p.y, s: 1000 })), LL, rough, AA);
+ok(Math.abs(r.area - 52) < 0.2 && r.sigA < 1, 'L-shaped room from sides + square corners: area ' + r.area.toFixed(2) + ' (true 52)');
+const angs = r.obs.filter(o => o.kind === 'ang');
+ok(angs.length === 6 && angs.every(o => Math.abs(o.got - 90) < 0.5), 'every corner comes out square');
 console.log(fail ? fail + ' FAILED' : 'ALL PASSED'); process.exit(fail ? 1 : 0);

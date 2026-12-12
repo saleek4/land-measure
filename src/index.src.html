@@ -84,7 +84,7 @@ label.fb{display:block;text-align:center;font-weight:600;font-size:16px;border-r
 #skZ{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #skZ button{pointer-events:auto;width:46px;height:46px;padding:0;font-size:24px;line-height:1;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.2)}
 .skm{display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
-.skm button{flex:1;padding:7px 2px;font-size:12.5px;background:transparent;color:var(--mut)}.skm button b{display:block;font-size:21px;line-height:1.15}.skm button.on{color:var(--acc);background:var(--soft)}
+.skm button{flex:1;padding:7px 2px;font-size:12.5px;background:transparent;color:var(--mut)}.skm button b{display:block;font-size:21px;line-height:1.15}.skm button.on{color:var(--acc);background:var(--soft)}#skSq.on{background:var(--acc);color:var(--accInk)}
 .gh{font-size:15px;margin:0 0 8px}.next{margin:2px 2px 10px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:14.5px;line-height:1.4}
 button.optp{border:2px solid var(--acc);background:var(--soft)}
 .hsh{display:flex;align-items:center;gap:8px;margin:0 0 6px}.hsh b{font-size:16px}.hsh .hsv{margin-left:auto;width:auto;margin-top:0;padding:5px 8px}.hsh .sm{margin-left:auto;padding:8px 14px;font-size:14px}.hs button.opt:first-of-type{margin-top:2px}
@@ -780,12 +780,14 @@ function plotsFromText(text){
 }
 // best fit of GPS / map points together with tape lengths (least squares, robust against one wrong number).
 // g: [{x,y,s}] the rough position of each corner (metres) and how far off it may be; L: [{a,b,d,s}] a tape length d (metres) between corners a and b, off by s.
-// x0: optional start shape. Returns {P, area, sigA, chi, dof, obs:[{kind:'gps'|'len',i,a,b,want,got,z}], sig:[per corner, metres]}
-function netAdjust(g,L,x0){
+// x0: optional start shape. A: optional square corners [{v,p,q,s}]: the angle at corner v between corners p and q is 90 degrees (or 270), off by s (radians).
+// Returns {P, area, sigA, chi, dof, obs:[{kind:'gps'|'len'|'ang',i,a,b,v,want,got,z}], sig:[per corner, metres]}
+function netAdjust(g,L,x0,A){
   var n=g.length,m=2*n,i,k,X=new Array(m),O=[];
   for(i=0;i<n;i++){X[2*i]=(x0&&x0[i]?x0[i].x:g[i].x);X[2*i+1]=(x0&&x0[i]?x0[i].y:g[i].y);
     O.push({t:'g',i:i,c:0,v:g[i].x,s:Math.max(g[i].s,0.05),w:1});O.push({t:'g',i:i,c:1,v:g[i].y,s:Math.max(g[i].s,0.05),w:1})}
   L.forEach(function(l){if(l.d>0)O.push({t:'l',a:l.a,b:l.b,v:l.d,s:Math.max(l.s,0.005),w:1})});
+  (A||[]).forEach(function(a){O.push({t:'a',c:a.v,a:a.p,b:a.q,v:0,s:Math.max(a.s||0.017,0.002),w:1})});
   var solve=function(N,B){ // Gauss-Jordan with partial pivoting; B is a matrix with m rows (n columns of right-hand sides)
     var A=N.map(function(r,i){return r.concat(B[i])}),w=A[0].length,c,r,j,piv,t,f;
     for(c=0;c<m;c++){piv=c;for(r=c+1;r<m;r++)if(Math.abs(A[r][c])>Math.abs(A[piv][c]))piv=r;
@@ -796,6 +798,10 @@ function netAdjust(g,L,x0){
   };
   var resid=function(o){ // (model - observed) / s and its partial derivatives
     if(o.t==='g'){var q=X[2*o.i+o.c];return{r:(q-o.v)/o.s,j:[[2*o.i+o.c,1/o.s]]}}
+    if(o.t==='a'){ // cosine of the angle at corner c: 0 when square
+      var ux=X[2*o.a]-X[2*o.c],uy=X[2*o.a+1]-X[2*o.c+1],wx=X[2*o.b]-X[2*o.c],wy=X[2*o.b+1]-X[2*o.c+1],lu=Math.hypot(ux,uy)||1e-9,lw=Math.hypot(wx,wy)||1e-9,f=(ux*wx+uy*wy)/(lu*lw),
+        gux=(wx/(lu*lw)-f*ux/(lu*lu))/o.s,guy=(wy/(lu*lw)-f*uy/(lu*lu))/o.s,gwx=(ux/(lu*lw)-f*wx/(lw*lw))/o.s,gwy=(uy/(lu*lw)-f*wy/(lw*lw))/o.s;
+      return{r:f/o.s,j:[[2*o.a,gux],[2*o.a+1,guy],[2*o.b,gwx],[2*o.b+1,gwy],[2*o.c,-gux-gwx],[2*o.c+1,-guy-gwy]]}}
     var dx=X[2*o.b]-X[2*o.a],dy=X[2*o.b+1]-X[2*o.a+1],d=Math.hypot(dx,dy)||1e-9;
     return{r:(d-o.v)/o.s,j:[[2*o.b,dx/d/o.s],[2*o.b+1,dy/d/o.s],[2*o.a,-dx/d/o.s],[2*o.a+1,-dy/d/o.s]]};
   };
@@ -819,6 +825,7 @@ function netAdjust(g,L,x0){
   var sig=[];for(i=0;i<n;i++)sig.push(Math.sqrt(Math.max(0,(cov[2*i][2*i]+cov[2*i+1][2*i+1])/2)));
   var chi=0,obs=[];
   O.forEach(function(o){var e=resid(o);chi+=e.r*e.r;
+    if(o.t==='a'){obs.push({kind:'ang',v:o.c,want:90,got:Math.acos(Math.max(-1,Math.min(1,e.r*o.s)))/DEG,z:e.r});return}
     if(o.t==='g'){if(o.c===1)return;var dx=X[2*o.i]-g[o.i].x,dy=X[2*o.i+1]-g[o.i].y;obs.push({kind:'gps',i:o.i,want:0,got:Math.hypot(dx,dy),z:Math.hypot(dx,dy)/o.s})}
     else obs.push({kind:'len',a:o.a,b:o.b,want:o.v,got:o.v+e.r*o.s,z:e.r})});
   var dof=Math.max(1,O.length-m);
@@ -2593,18 +2600,18 @@ function skClean(){
   var live={};skItems().forEach(function(it){live[skLenKey(it)]=1});
   Object.keys(SK.est||{}).forEach(function(k){if(!live[k]||!skNum(SK.L[k]))delete SK.est[k]});
 }
-function skData(){return{pts:SK.pts.map(function(p){return[+p.x.toFixed(1),+p.y.toFixed(1),p.id]}),closed:SK.closed,cr:clone(SK.cr),L:clone(SK.L),est:Object.keys(SK.est||{}),nid:SK.nid,u:SK.u,bg:SK.bg?clone(SK.bg):null,map:SK.map?clone(SK.map):null}}
+function skData(){return{pts:SK.pts.map(function(p){return[+p.x.toFixed(1),+p.y.toFixed(1),p.id]}),closed:SK.closed,cr:clone(SK.cr),L:clone(SK.L),est:Object.keys(SK.est||{}),nid:SK.nid,u:SK.u,bg:SK.bg?clone(SK.bg):null,map:SK.map?clone(SK.map):null,sq:!!SK.sq}}
 function skStore(){S.draft.sk=skData();saveDraft()}
 function skLoad(){
   var d=S.draft,s=d.sk||(d.tape&&d.tape.sk)||null,t=d.tape;
   SK.sel=null;SK.pend=-1;SK.un=[];SK.re=[];SK.dn=null;SK.bg=(s&&s.bg)?clone(s.bg):null;SK.map=(s&&s.map)?clone(s.map):null;
-  if(s){SK.pts=s.pts.map(function(p){return{x:p[0],y:p[1],id:p[2]}});SK.closed=!!s.closed;SK.cr=clone(s.cr||[]);SK.L=clone(s.L||{});SK.est={};(s.est||[]).forEach(function(k){SK.est[k]=1});SK.nid=s.nid||SK.pts.length+1;SK.u=s.u||'m'}
+  if(s){SK.pts=s.pts.map(function(p){return{x:p[0],y:p[1],id:p[2]}});SK.closed=!!s.closed;SK.cr=clone(s.cr||[]);SK.L=clone(s.L||{});SK.est={};(s.est||[]).forEach(function(k){SK.est[k]=1});SK.nid=s.nid||SK.pts.length+1;SK.u=s.u||'m';SK.sq=!!s.sq}
   else if(t&&t.sides&&t.sides.length>=3){
-    var n=t.sides.length,i;SK.pts=[];SK.L={};SK.est={};SK.cr=[];SK.nid=n+1;SK.closed=true;SK.u=t.u||'m';
+    var n=t.sides.length,i;SK.sq=false;SK.pts=[];SK.L={};SK.est={};SK.cr=[];SK.nid=n+1;SK.closed=true;SK.u=t.u||'m';
     for(i=0;i<n;i++){var a=-Math.PI/2+2*Math.PI*i/n;SK.pts.push({id:i+1,x:180+125*Math.cos(a),y:260+190*Math.sin(a)})}
     for(i=0;i<n;i++)SK.L[skKey(i+1,(i+1)%n+1)]=String(t.sides[i]||'');
     if(n>=4)(t.cr||tapeCross(n,(t.hub||0)%n)).forEach(function(c,k){SK.cr.push([c[0]+1,c[1]+1]);SK.L[skKey(c[0]+1,c[1]+1)]=String((t.diags&&t.diags[k])||'')});
-  }else{SK.pts=[];SK.closed=false;SK.cr=[];SK.L={};SK.est={};SK.nid=1;SK.u=inFt()?'ft':'m'}
+  }else{SK.pts=[];SK.closed=false;SK.cr=[];SK.L={};SK.est={};SK.nid=1;SK.u=inFt()?'ft':'m';SK.sq=false}
   skClean();SK.mode=SK.closed?'len':'draw';skBgLoad();
 }
 function skSnap(){return JSON.stringify({p:SK.pts,c:SK.closed,r:SK.cr})}
@@ -2629,23 +2636,60 @@ function skTriItems(t){
   return a;
 }
 function skIsChk(it){return!!(SK.res&&SK.res.chks&&SK.res.chks.some(function(c){return skSame(c,it)}))}
+function skSqHTML(){var c=SK.sq?skSqCorners():[];return'<div class="row" style="margin-top:6px"><button id="skSq"'+(SK.sq?' class="on"':'')+'>'+(SK.sq?'✓ ':'')+'Square corners (building)'+(SK.sq?': '+c.length+' of '+SK.pts.length:': Off')+'</button></div>'}
+function skFitHTML(F,u){
+  var f=function(x){return String(+x.toFixed(2))},cm=function(x){x=Math.abs(x);return SK.u==='ft'?f(x)+' ft':x<1?Math.round(x*100)+' cm':f(x)+' m'};
+  var h='<div class="mut small" style="margin-top:6px">Best fit of '+F.n+' lengths'+(F.sq.length?' and '+F.sq.length+' square corners':'')+'. Small tape errors are shared out.</div>';
+  if(F.bad.length)h+='<div class="warnbox">'+(F.bad.length===1?'This length does':'These lengths do')+' not agree with the others. Tape '+(F.bad.length===1?'it':'them')+' again:'+F.bad.slice(0,4).map(function(b){return'<br>• '+esc(skLabel(b.it))+': you typed '+f(b.want)+', the rest say '+f(b.got)+' ('+cm(b.got-b.want)+' off)'}).join('')+'</div>';
+  return h;
+}
+// corners drawn nearly square (within 20 degrees of 90): used when "Square corners" is on (buildings, rooms)
+function skSqCorners(){var P=SK.pts,n=P.length,o=[];for(var v=0;v<n;v++){var a=angle3(P[(v+n-1)%n],P[v],P[(v+1)%n]);if(Math.abs(a-90)<=20)o.push(v)}return o}
+// best fit of every typed length (and square corners): small tape errors are shared out instead of stopping the plot
+function skBest(){
+  var n=SK.pts.length,f=SK.u==='ft'?1/FT:1,its=skItems(),L=[],used=[],i,ends=function(it){return it.t==='s'?[it.i,(it.i+1)%n]:[skIdx(SK.cr[it.k][0]),skIdx(SK.cr[it.k][1])]};
+  its.forEach(function(it){var v=parseFloat(String(skLen(it)).replace(',','.'))*f;if(!(v>0))return;var e=ends(it);L.push({a:e[0],b:e[1],d:v,s:0.03+0.003*v});used.push(it)});
+  var sq=SK.sq?skSqCorners():[],A=sq.map(function(v){return{v:v,p:(v+n-1)%n,q:(v+1)%n,s:0.0175}});
+  if(L.length+A.length<2*n-3)return{ok:false,few:true};
+  var sc=[];L.forEach(function(l){var a=SK.pts[l.a],b=SK.pts[l.b],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0)sc.push(l.d/d)});sc.sort(function(a,b){return a-b});
+  var k=sc[sc.length>>1]||0.05,x0=SK.pts.map(function(p){return{x:p.x*k,y:-p.y*k}}),big=0;
+  x0.forEach(function(p){big=Math.max(big,Math.abs(p.x),Math.abs(p.y))});
+  var R=netAdjust(x0.map(function(p){return{x:p.x,y:p.y,s:Math.max(1000,big*50)}}),L,x0,A);
+  if(!(R.area>0)||!(R.sigA<0.2*R.area))return{ok:false,few:true};
+  var r=tapeFin(R.P);r.sig=R.sigA*Math.max(1,R.chi);r.fit={n:L.length,sq:sq,bad:[],worst:0};
+  R.obs.forEach(function(o){if(o.kind!=='len')return;var j=-1;L.forEach(function(l,x){if(j<0&&l.a===o.a&&l.b===o.b&&l.d===o.want)j=x});if(j<0)return;
+    var off=Math.abs(o.got-o.want);r.fit.worst=Math.max(r.fit.worst,off);if(Math.abs(o.z)>3)r.fit.bad.push({it:used[j],want:o.want/f,got:o.got/f})});
+  r.fit.bad.sort(function(a,b){return Math.abs(b.got-b.want)-Math.abs(a.got-a.want)});
+  if(r.fit.bad.length)r.chks=r.fit.bad.map(function(b){return b.it});
+  return r;
+}
 function skSolve(){
   var n=SK.pts.length;
   if(!SK.closed||n<3)return{ok:false,err:'Draw the plot first: tap the corners, then press Close shape.',stage:'draw'};
-  var r=tapeCalc(skBuildT());
+  var r=SK.sq?{ok:false,err:'square'}:tapeCalc(skBuildT()),m0=skFirstMissing();
+  // not the exact way (square corners, extra crosses, or lengths that do not close up): best fit of everything typed
+  var small=false;if(r.tri){var c3=skTriItems(r.tri).map(function(it){return parseFloat(String(skLen(it)).replace(',','.'))});
+    if(c3.length===3&&c3.every(function(x){return x>0})){var mx=Math.max.apply(null,c3),gap=2*mx-c3[0]-c3[1]-c3[2];small=gap<=0.05*mx+(SK.u==='ft'?0.5:0.15)}}
+  // a triangle that misses by a lot = a wrong number: say which; a small miss = tape error: best fit
+  if(!r.ok&&n>=4&&(SK.sq||small||/^Too many|cut through/.test(r.err||''))){
+    if(m0)return{ok:false,err:skLabel(m0)+' has no length yet. Tape it and type it here.',stage:'len',miss:m0};
+    var ft=skBest();if(!ft.ok&&small&&!SK.sq)ft=null;else if(!ft.ok)return{ok:false,err:'Not enough lengths to fix the shape. Add a cross from one corner to another'+(SK.sq?', or check that the square corners are drawn nearly square':', or turn on Square corners if it is a building')+'.',stage:'cross'};
+    if(ft)r=ft;
+  }
   if(!r.ok){var m=skFirstMissing();
     if(r.tri){var ch=skTriItems(r.tri),vs=ch.map(function(it){return parseFloat(String(skLen(it)).replace(',','.'))});
       if(ch.length===3&&vs.every(function(x){return x>0})){
         var mx=vs.indexOf(Math.max.apply(null,vs)),o=[0,1,2].filter(function(j){return j!==mx}),f=function(x){return String(+x.toFixed(2))};
-        r.err=skLabel(ch[mx])+' is '+f(vs[mx])+' '+SK.u+', but '+skLabel(ch[o[0]])+' ('+f(vs[o[0]])+') and '+skLabel(ch[o[1]])+' ('+f(vs[o[1]])+') add up to only '+f(vs[o[0]]+vs[o[1]])+' '+SK.u+'. These three cannot make a triangle. Check them.';
+        r.err=skLabel(ch[mx])+' is '+f(vs[mx])+' '+SK.u+', but '+skLabel(ch[o[0]])+' ('+f(vs[o[0]])+') and '+skLabel(ch[o[1]])+' ('+f(vs[o[1]])+') add up to only '+f(vs[o[0]]+vs[o[1]])+' '+SK.u+'. These three cannot make a triangle. Check them.'+(SK.sq?'':' A building with square corners? Turn on Square corners below.');
         r.chks=ch;r.chk=ch.filter(function(it){return it.t==='c'})[0]||ch[0];r.stage='chk';return r}}
+    if(/^Choose/.test(r.err||''))r.err+='. A building or room with square corners? Turn on Square corners below: then you need fewer crosses.';
     if(/^Choose|^Too many|cut through|twice|joined|split/.test(r.err||''))r.stage='cross';
     else if(m&&(/^Type /.test(r.err||''))){r.err=skLabel(m)+' has no length yet. Tape it and type it here.';r.stage='len';r.miss=m}
     else r.stage='len';
     return r}
   var a=skShape(r.P,SK.pts.map(function(p){return{x:p.x,y:-p.y}}));r.Q=a.P;
   var ek=skEstKeys();
-  if(ek.length){
+  if(ek.length&&!r.fit){
     var sc=skScaleFor(null),rel=sc?skEstRel(sc):0.06,sq=0;
     ek.forEach(function(k){var v=parseFloat(String(SK.L[k]).replace(',','.')),da=0;
       [1+rel,1-rel].forEach(function(f){var o={};o[k]=v*f;var r2=tapeCalc(skBuildT(o));if(r2.ok)da=Math.max(da,Math.abs(r2.area-r.area))});
@@ -2762,7 +2806,7 @@ function skPartners(a){
     var lo=Math.min(a,b),hi=Math.max(a,b),ex=false,bad=false;
     SK.cr.forEach(function(c){var x=skIdx(c[0]),y=skIdx(c[1]),l=Math.min(x,y),h=Math.max(x,y);
       if(l===lo&&h===hi)ex=true;else if((l<lo&&lo<h&&h<hi)||(lo<l&&l<hi&&hi<h))bad=true});
-    ok.push(ex||(!bad&&SK.cr.length<n-3));
+    ok.push(ex||!bad||SK.cr.length>=n-3);
   }
   return ok;
 }
@@ -2834,16 +2878,17 @@ function skPanel(){
     else h+='<div class="skt">Drag a corner to move it. Tap on a side to add a new corner there. Tap a corner to select it. Pinch to zoom for small sides.</div>';
   }else if(m==='cross'){
     var need=Math.max(0,n-3);
-    h+='<div class="skt">'+(SK.pend>=0?'<b>Corner '+(SK.pend+1)+'</b> chosen. Tap a corner with a <b style="color:var(--bad)">red ring</b> to make the cross. Tap corner '+(SK.pend+1)+' again to cancel.':n<4?'A triangle needs no crosses.':'<b>Crosses</b> are tapes pulled across the plot. Tap two corners to add one. '+n+' corners need <b>'+need+'</b>, you have '+SK.cr.length+'.')+'</div>';
+    h+='<div class="skt">'+(SK.pend>=0?'<b>Corner '+(SK.pend+1)+'</b> chosen. Tap a corner with a <b style="color:var(--bad)">red ring</b> to make the cross. Tap corner '+(SK.pend+1)+' again to cancel.':n<4?'A triangle needs no crosses.':'<b>Crosses</b> are tapes pulled across the plot. Tap two corners to add one. '+(SK.sq?'With square corners you may need none. ':n+' corners need <b>'+need+'</b>, you have '+SK.cr.length+'. ')+'Extra crosses make the area more accurate.')+'</div>';
     if(it&&it.t==='c')h+=skInHTML(it,'<button id="skRm" class="danger">Remove</button>');
     if(n>=4)h+='<div class="row" style="margin-top:6px"><button id="skSug">Suggest crosses</button><button id="skClr"'+(SK.cr.length?'':' disabled')+'>Clear crosses</button></div>';
   }else{
     if(r&&r.ok){var u=S.settings.unit;
       h+='<div class="skbig">'+fa(r.area,u)+' <small>'+UNIT[u].l+'</small></div><div class="mut small">'+fa(r.area,'sqm')+' sq m · perimeter '+fl(r.per,1)+' · typical error ±'+fa(r.sig,u)+' '+UNIT[u].l+'</div>'+(r.warn?'<div class="warnbox">'+esc(r.warn)+'</div>':'')
+        +(r.fit?skFitHTML(r.fit,u):'')
         +(r.estN?'<div class="warnbox">'+r.estN+' length'+(r.estN===1?' is':'s are')+' estimated from the drawing, not taped. That adds about ±'+fa(r.estSig,u)+' '+UNIT[u].l+' to the error. Tape '+(r.estN===1?'it':'them')+' and type the real '+(r.estN===1?'length':'lengths')+' to make the area exact.</div>':'')
-        +'<div class="row" style="margin-top:8px"><button class="pri" id="skPlace"'+(r.warn&&/cross|wraps/.test(r.warn)?' disabled':'')+'>Put on the map</button></div><div class="mut small" style="margin-top:4px">The top of the sketch becomes North.</div>';
+        +'<div class="row" style="margin-top:8px"><button class="pri" id="skPlace"'+(r.warn&&/cross|wraps/.test(r.warn)?' disabled':'')+'>Put on the map</button></div><div class="mut small" style="margin-top:4px">The top of the sketch becomes North.</div>'+(n>=4?skSqHTML():'');
     }else{
-      h+='<div class="skt">'+esc((r&&r.err)||'')+'</div><div class="row"><button class="pri" id="skFix">'+(r&&r.stage==='cross'?'Go to Crosses':r&&r.stage==='draw'?'Go to Draw':r&&r.stage==='chk'?'Check these lengths':'Type the missing length')+'</button></div>';
+      h+='<div class="skt">'+esc((r&&r.err)||'')+'</div><div class="row"><button class="pri" id="skFix">'+(r&&r.stage==='cross'?'Go to Crosses':r&&r.stage==='draw'?'Go to Draw':r&&r.stage==='chk'?'Check these lengths':'Type the missing length')+'</button></div>'+(n>=4&&r&&r.stage!=='draw'?skSqHTML():'');
     }
   }
   $('#skPanel').innerHTML=h;
@@ -2856,6 +2901,7 @@ function skPanel(){
   if(q('#skPlMv'))tap1(q('#skPlMv'),skPlMove);
   if(q('#skOne'))q('#skOne').onclick=function(){if(!SK.sel||SK.sel.t!=='p')return;var i=SK.sel.i;skPush();SK.pts=SK.pts.slice(i).concat(SK.pts.slice(0,i));SK.sel={t:'p',i:0};skAfter()};
   if(q('#skEst'))q('#skEst').onclick=skEstimate;
+  if(q('#skSq'))q('#skSq').onclick=function(){SK.sq=!SK.sq;skStore();skRender();toast(SK.sq?'Square corners ON: corners drawn nearly square count as 90 degrees':'Square corners OFF')};
   if(q('#skAr'))q('#skAr').onclick=function(){var it=SK.sel;if(!it||!(it.t==='s'||it.t==='c'))return;arRun(function(m){var k=skLenKey(it),v=SK.u==='ft'?m*FT:m;SK.L[k]=(Math.round(v*100)/100).toString();if(SK.est[k])delete SK.est[k];skStore();skRender()})};
   if(q('#skIn')){q('#skIn').oninput=function(){if(SK.sel&&(SK.sel.t==='s'||SK.sel.t==='c')){var k=skLenKey(SK.sel);SK.L[k]=this.value;if(SK.est[k]){delete SK.est[k];var nt=$('#skEstNote');if(nt)nt.remove()}skStore();skDrawSvg();skStrip()}};
     q('#skIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();skStep(1)}}}
@@ -2952,7 +2998,7 @@ function skTap(d){
       if(SK.pend===d.ci){SK.pend=-1;skRender();return}
       var a=SK.pend,b=d.ci,dd=Math.abs(a-b);SK.pend=-1;
       if(dd===1||dd===n-1){toast('Corners '+(Math.min(a,b)+1)+' and '+(Math.max(a,b)+1)+' are joined by a side already');skRender();return}
-      if(!skPartners(a)[b]){toast(SK.cr.length>=n-3?n+' corners need only '+(n-3)+' crosses. Remove one first.':'That cross would cut through another cross');skRender();return}
+      if(!skPartners(a)[b]){toast('That cross would cut through another cross. Add it after the first '+(n-3)+' crosses, as an extra check.');skRender();return}
       var ia=SK.pts[a].id,ib=SK.pts[b].id,at=-1;SK.cr.forEach(function(c,k){if(skCrKey(c)===skKey(ia,ib))at=k});
       skPush();if(at>=0){SK.cr.splice(at,1);SK.sel=null}else{SK.cr.push([ia,ib]);SK.sel={t:'c',k:SK.cr.length-1}}
       skAfter();if(at<0)skFocus();
@@ -3129,6 +3175,7 @@ function skPlace(){
     if(n>=4)tp.cr=cr;
     var cs=tapeCorners(r.Q,org.lat,org.lon,90,false);
     if(r.estN){tp.est={n:r.estN,sig:Math.round(r.estSig*10)/10};var ac=Math.max(0.1,estAcc(r.Q,r.sig));cs.forEach(function(c){c.acc=ac})}
+    else if(r.fit){var af=Math.max(0.1,estAcc(r.Q,r.sig));cs.forEach(function(c){c.acc=af})}
     return{corners:cs,tape:tp};
   },skMapOrigin());
 }
@@ -4542,7 +4589,7 @@ function renderMore(){
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
   if(limOn())h+='<div class="card" id="proCard"><h2>Measure All Pro</h2><div class="small">'+(isPro()?'<b>Pro is on.</b> Unlimited land measurements, no ads.':'Free version: <b>'+freeLeft()+' of '+MON.free+'</b> land measurement left. Pro: unlimited, no ads.')+(monTest()?' <span class="mut">(test mode)</span>':'')+'</div><div class="row" style="margin-top:10px"><button id="bPro" class="pri">'+(isPro()?'Restore / check':'Get Pro')+'</button></div></div>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v55 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v56 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
