@@ -112,7 +112,7 @@ if (m5.indexOf('android.hardware.sensor.stepcounter') < 0) stAdd.push('<uses-fea
 if (stAdd.length) { m5 = m5.replace('</manifest>', '    ' + stAdd.join('\n    ') + '\n</manifest>'); fs.writeFileSync(mf, m5); }
 let g4 = fs.readFileSync(bg, 'utf8');
 if (g4.indexOf('androidx.work:work-runtime') < 0) {
-  g4 = g4.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'androidx.work:work-runtime:" + WORKV + "'");
+  g4 = g4.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'androidx.work:work-runtime:" + WORKV + "'\n    implementation 'com.google.guava:guava:33.8.0-android'   // the ad SDK drops ListenableFuture, which WorkManager needs");
   fs.writeFileSync(bg, g4);
 }
 console.log('android-patch: daily steps added (WorkManager ' + WORKV + ')');
