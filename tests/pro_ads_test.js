@@ -34,7 +34,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
           removeBanner: () => { L.calls.push('unbanner'); return Promise.resolve(); }
         },
         NativePurchases: {
-          getProducts: (o) => Promise.resolve({ products: o.productType === 'subs' ? [{ identifier: 'day', priceString: '₹19.00' }, { identifier: 'month', priceString: '₹79.00' }] : [{ identifier: 'pro_lifetime', priceString: '₹499.00' }] }),
+          getProducts: (o) => Promise.resolve({ products: o.productType === 'subs' ? [{ identifier: 'day', priceString: '₹19.00' }, { identifier: 'month', priceString: '₹79.00' }, { identifier: 'year', priceString: '₹499.00' }] : [] }),
           getPurchases: (o) => Promise.resolve({ purchases: owned.filter(p => p.t === o.productType) }),
           purchaseProduct: (o) => { window.__bought = o; owned.push({ t: o.productType, productIdentifier: o.productIdentifier, purchaseState: '1', expirationDate: new Date(Date.now() + 30 * 864e5).toISOString() }); return Promise.resolve({}); },
           restorePurchases: () => Promise.resolve()
@@ -83,6 +83,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   await page.click('#mSave'); await page.waitForTimeout(300);
   ok(await page.isVisible('#pwB') && !(await page.$('#sOk')) && await plots() === 1, 'Save of a second plot shows the Pro offer, the points stay');
   await page.waitForSelector('#pwB button');
+  ok(await page.$('#pwB button:has-text("1 year")') && !/life/i.test(await page.innerText('#pwB')), 'plans: 1 year is offered, no lifetime');
   await page.click('#pwB button:has-text("1 month")'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => window.__bought && window.__bought.planIdentifier === 'month' && window.__bought.productIdentifier === 'pro'), 'Buy month: Google Play is asked for subscription pro, plan month');
   ok(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('lm.pro.v1')); return p.until > Date.now(); }), 'Pro is on after the purchase');

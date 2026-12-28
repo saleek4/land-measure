@@ -58,7 +58,7 @@ Notes to remember: map pictures come from Esri and place search from OpenStreetM
 - Account deletion URL: https://saleek4.github.io/land-measure/delete-account.html
 - Content rating: no violence, no user chat, no gambling. Expect "Everyone".
 - Target audience: 18 and over is the safe choice (not a children's app).
-- Ads: none. Contains in-app purchases: yes (Pro: day, month, lifetime). News app: no. Government app: no.
+- Ads: none. Contains in-app purchases: yes (Pro: day, month, year). News app: no. Government app: no.
 - Location permission declaration: foreground location only, used when the user taps GPS to place a corner.
 - Reviewer access: a test account with a password (see docs/plan.md) so the reviewer can sign in without an e-mail code.
 - Screenshots: phone screenshots (at least 2, take 6) of Home, GPS capture, satellite map with a plot, Sketch, Result, Plots list. Not made yet.

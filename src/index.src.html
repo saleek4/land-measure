@@ -4247,29 +4247,28 @@ function homeGroups(){var by={};MTOOLS.forEach(function(t){by[t.id]=t});
 var MON={ads:false,pro:false,free:1,
   ad:{inter:'ca-app-pub-3940256099942544/1033173712',banner:'ca-app-pub-3940256099942544/9214589741',test:true},
   gap:120000,   // at least 2 minutes between two full-screen ads
-  sub:'pro',plans:[['day','Pro for 1 day','₹19'],['month','Pro for 1 month','₹79']],life:'pro_lifetime',lifeP:'₹499'};
+  sub:'pro',plans:[['day','Pro for 1 day','₹19'],['month','Pro for 1 month','₹79'],['year','Pro for 1 year','₹499']]};
 var MK={pro:'lm.pro.v1',use:'lm.freeuse.v1',test:'lm.montest.v1'};
 function monTest(){try{return localStorage.getItem(MK.test)==='1'}catch(e){return false}}
 function limOn(){return (MON.pro||monTest())&&(!!capP()||monTest())}
 function adsOn(){return (MON.ads||monTest())&&!!adP()&&!isPro()}
 function proGet(){try{return JSON.parse(localStorage.getItem(MK.pro)||'null')||{}}catch(e){return{}}}
 function proSet(o){try{localStorage.setItem(MK.pro,JSON.stringify(o))}catch(e){}}
-function isPro(){var p=proGet();return !!(p.life||(p.until&&p.until>Date.now()))}
+function isPro(){var p=proGet();return !!(p.until&&p.until>Date.now())}
 function freeUsed(){try{return +(localStorage.getItem(MK.use)||0)||0}catch(e){return 0}}
 function freeLeft(){return Math.max(0,MON.free-freeUsed())}
 function freeCount(){try{localStorage.setItem(MK.use,String(freeUsed()+1))}catch(e){}}
 function npP(){var P=capP();return P&&P.NativePurchases}
 function adP(){var P=capP();return P&&P.AdMob}
-// ask Google Play what this account owns (subscription "pro" day/month, or "pro_lifetime")
+// ask Google Play what this account owns (subscription "pro": day, month or year)
 function proSync(){
   var NP=npP();if(!NP)return Promise.resolve(isPro());
-  return Promise.all([NP.getPurchases({productType:'subs'}).catch(function(){return null}),NP.getPurchases({productType:'inapp'}).catch(function(){return null})]).then(function(r){
-    if(!r[0]&&!r[1])return isPro();
+  return NP.getPurchases({productType:'subs'}).catch(function(){return null}).then(function(r){
+    if(!r)return isPro();
     var o={t:Date.now()},now=Date.now();
-    [].concat(r[0]&&r[0].purchases||[],r[1]&&r[1].purchases||[]).forEach(function(t){
+    (r.purchases||[]).forEach(function(t){
       if(t.purchaseState!=null&&String(t.purchaseState)!=='1')return;
-      if(t.productIdentifier===MON.life)o.life=true;
-      else if(t.productIdentifier===MON.sub){var e=t.expirationDate?Date.parse(t.expirationDate):now+864e5;if(e>now)o.until=Math.max(o.until||0,e)}});
+      if(t.productIdentifier===MON.sub){var e=t.expirationDate?Date.parse(t.expirationDate):now+864e5;if(e>now)o.until=Math.max(o.until||0,e)}});
     proSet(o);if(isPro())adBanner(false);return isPro()});
 }
 function payWall(why,extra){
@@ -4282,10 +4281,9 @@ function payWall(why,extra){
   if(extra)$('#pwE').onclick=function(){closeSheet();extra.fn()};
   if(!NP)return;
   $('#pwR').onclick=function(){toast('Checking Google Play ...');(NP.restorePurchases?NP.restorePurchases():Promise.resolve()).catch(function(){}).then(proSync).then(function(ok){toast(ok?'Pro is on':'No Pro purchase on this Google account');if(ok){closeSheet();render()}})};
-  Promise.all([NP.getProducts({productIdentifiers:[MON.sub],productType:'subs'}).catch(function(){return{}}),NP.getProducts({productIdentifiers:[MON.life],productType:'inapp'}).catch(function(){return{}})]).then(function(r){
-    var b=$('#pwB'),l=$('#pwL');if(!b)return;var opts=[],sp=r[0].products||[],lp=(r[1].products||[])[0];
+  NP.getProducts({productIdentifiers:[MON.sub],productType:'subs'}).catch(function(){return{}}).then(function(r){
+    var b=$('#pwB'),l=$('#pwL');if(!b)return;var opts=[],sp=r.products||[];
     MON.plans.forEach(function(p){var x=sp.filter(function(q){return q.identifier===p[0]})[0];if(x)opts.push({k:'s:'+p[0],n:p[1],pr:x.priceString||p[2]})});
-    if(lp)opts.push({k:'l',n:'Pro for life (pay once)',pr:lp.priceString||MON.lifeP});
     if(!opts.length){l.textContent='Pro is not on sale yet. Please try again later.';return}
     l.textContent='';
     b.innerHTML=opts.map(function(o,i){return'<button data-pw="'+o.k+'"'+(i===opts.length-1?' class="pri"':'')+' style="width:100%;margin-top:6px">'+esc(o.n)+' &middot; '+esc(o.pr)+'</button>'}).join('');
@@ -4294,7 +4292,7 @@ function payWall(why,extra){
 }
 function proBuy(k){
   var NP=npP();if(!NP)return;
-  var o=k==='l'?{productIdentifier:MON.life,productType:'inapp'}:{productIdentifier:MON.sub,planIdentifier:k.slice(2),productType:'subs'};
+  var o={productIdentifier:MON.sub,planIdentifier:k.slice(2),productType:'subs'};
   NP.purchaseProduct(o).then(proSync).then(function(ok){if(ok){closeSheet();toast('Thank you! Pro is on');render()}else toast('Payment is not finished yet')},
     function(e){toast(/cancel/i.test(String(e&&(e.message||e)))?'Payment cancelled':'Payment did not go through')});
 }
@@ -4589,7 +4587,7 @@ function renderMore(){
   h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
   if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
   if(limOn())h+='<div class="card" id="proCard"><h2>Measure All Pro</h2><div class="small">'+(isPro()?'<b>Pro is on.</b> Unlimited land measurements, no ads.':'Free version: <b>'+freeLeft()+' of '+MON.free+'</b> land measurement left. Pro: unlimited, no ads.')+(monTest()?' <span class="mut">(test mode)</span>':'')+'</div><div class="row" style="margin-top:10px"><button id="bPro" class="pri">'+(isPro()?'Restore / check':'Get Pro')+'</button></div></div>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v56 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v57 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};

@@ -3,11 +3,11 @@
 > Status: DRAFT for the owner to read. Neither the owner nor Claude is a lawyer. Items marked **[LAWYER]** must be checked by a real lawyer before this goes live. Words in [BRACKETS] must be filled in.
 
 Decisions used (from the owner, 2026-11-30):
-- Passes: Day pass INR 19, Month pass INR 79 (both prepaid, no auto-renew), Lifetime INR 499 (one time). Prices are for testing and may change.
+- Passes: Day pass INR 19, Month pass INR 79, Year pass INR 499 (all prepaid, no auto-renew; the year pass replaced Lifetime on 2026-12-28). Prices are for testing and may change.
 - Pro unlocks: export (PDF, PNG, KML, GeoJSON), Best fit (GPS + tape), sketch / photo plan, Fit / Split / Exclude, AR distance, Count (camera), Metal.
 - Free tier: basic plot measuring, saving, backup, converters, simple tools. Nothing the user made is ever locked.
 - Trial: one free 1-day Pro trial, inside the app (not a Play offer), once per install.
-- Lifetime = as long as the app is offered; 30 days notice if stopped.
+- 30 days notice if the app is stopped.
 - Refunds: Google Play refund policy, plus: if Pro does not unlock after payment, we fix it or refund it.
 - Provider: Simple Solve Studio, . Contact by email only. No home address on any page.
 - Law: India. Courts: Malappuram, Kerala (consumer rights stay).
@@ -17,7 +17,7 @@ Decisions used (from the owner, 2026-11-30):
 
 # Terms of Service: Measure All
 
-Last updated: 30 November 2026
+Last updated: 28 December 2026
 
 These terms are between you and **Simple Solve Studio** ("we", "us"), . They cover the app **Measure All** (earlier name: Land Alavu) on Android and the web version ("the app").
 
@@ -54,15 +54,14 @@ We give you a **limited, non-exclusive, revocable** licence to use the app for y
 - The basic app is free. **Pro** can be bought inside the Android app.
 - Payments are handled by **Google Play**. We do not see your card or bank details.
 - **What Pro includes:** export (PDF, PNG, KML, GeoJSON), Best fit (GPS + tape), sketch and photo plan, Fit / Split / Exclude, AR distance, Count (camera), Metal. We may add features to Pro later, and may move a small tool between Free and Pro with notice. **[LAWYER]**
-- **Day pass:** Pro for 24 hours from purchase. **Month pass:** Pro for 30 days from purchase. **Both are one-time (prepaid) and do not renew by themselves.** You must buy again to continue.
-- **Lifetime:** Pro for as long as we offer the app (see section 7.1).
+- **Day pass:** Pro for 24 hours from purchase. **Month pass:** Pro for one month from purchase. **Year pass:** Pro for one year from purchase. **All three are one-time (prepaid) and do not renew by themselves.** You must buy again to continue.
 - **Free trial:** you may get one free 1-day Pro trial, once per install. Clearing app data or reinstalling may reset it. It does not renew and does not charge you.
 - **Prices:** shown in the app before you pay, in your currency where Google Play offers it. We may change prices for new purchases. A change does not affect a pass you already bought.
 - **Nothing you created is ever locked or deleted when a pass ends.** Your saved plots stay on your phone, and you can still view them and back them up. Only the Pro features stop.
 - **Refunds:** refunds follow the **Google Play refund policy**. In addition, **if you paid and Pro did not unlock, email us. We will fix it or refund you.** **[LAWYER]**
 
-### 7.1 What "Lifetime" means
-"Lifetime" means **for as long as the app is offered by us**, not your whole life. If we decide to stop offering the app, we will give **at least 30 days notice** in the app and on our website. After that, the app and your saved plots keep working on your phone as they are, but we may stop updates and support. **[LAWYER]**
+### 7.1 If we stop offering the app
+If we decide to stop offering the app, we will give **at least 30 days notice** in the app and on our website. After that, the app and your saved plots keep working on your phone as they are, but we may stop updates and support. **[LAWYER]**
 
 ## 8. Your plots belong to you
 The plots, notes and photos you make are **yours**. We do not claim ownership. We do not receive them: they stay on your device unless **you** share or back them up.
@@ -114,7 +113,7 @@ Settings > About, the paywall (before the buy button), the first-run screen, the
 > Export PDF / KML / GeoJSON, Best fit, sketch and photo plan, Fit / Split / Exclude, AR distance, Count, Metal.
 > **Day pass** INR 19: 24 hours. One-time, does not renew.
 > **Month pass** INR 79: 30 days. One-time, does not renew.
-> **Lifetime** INR 499: one-time, for as long as the app is offered.
+> **Year pass** INR 499: one year. One-time, does not renew.
 > Your plots are never locked, even without Pro.
 > Payment is through Google Play. Refunds follow the Google Play refund policy. If Pro does not unlock after you pay, email us and we will fix it or refund you.
 > [ Terms ]  [ Privacy ]
@@ -126,7 +125,7 @@ Settings > About, the paywall (before the buy button), the first-run screen, the
 2. Limitation of liability and the 12-month cap (clause 5): is it valid against consumers in India, and is the wording enough not to be "unfair"?
 3. Moving features between Free and Pro with notice (clause 7), and the 1-day trial reset (clause 7).
 4. Refund promise (clause 7): is "fix or refund" safe next to Google Play's own policy?
-5. "Lifetime" and the 30-day stop notice (clause 7.1), and if any refund duty arises when the app is stopped.
+5. The 30-day stop notice (clause 7.1), and if any refund duty arises for an unfinished year pass when the app is stopped.
 6. Changes to terms by notice (clause 10): is staying in the app enough to count as accepting?
 7. Governing law and Malappuram courts with the consumer carve-out (clause 12).
 8. Whether the Consumer Protection (E-Commerce) Rules 2020 apply to this app, and if a **postal address** and a named grievance officer must be shown (clause 13).
