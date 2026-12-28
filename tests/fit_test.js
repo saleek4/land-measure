@@ -23,7 +23,7 @@ const mkDraft = xy => ({ name: 'Field test', place: '', notes: '', mode: 'corner
   await page.goto('http://localhost:8817/'); await page.waitForTimeout(500);
   const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('lm.draft.v1') || '{"corners":[]}'));
   const D5 = (a, c) => D(truth[a], truth[c]);
-  await page.click('#bField'); await page.waitForSelector('#fRes');
+  await page.click('#aTools'); await page.click('#tField'); await page.waitForSelector('#fRes');
   ok((await page.innerText('#fFit')).trim() === '', 'no best-fit block before any length is typed');
   // only two sides typed: best fit already appears and says how many lengths it uses
   await page.fill('input[data-fs="0"]', D5(0, 1).toFixed(3)); await page.fill('input[data-fs="1"]', D5(1, 2).toFixed(3)); await page.waitForTimeout(300);
@@ -53,7 +53,7 @@ const mkDraft = xy => ({ name: 'Field test', place: '', notes: '', mode: 'corner
   ok(Math.abs(fitArea - 3885) < 40 && Math.abs(fitArea - 3885) < Math.abs(gpsArea - 3885), 'best fit area ' + fitArea.toFixed(0) + ' is closer to 3885 than the GPS draft ' + gpsArea.toFixed(0));
   ok(d1.corners.every((c, i) => Math.abs(D(toXY(c), toXY(before.corners[i]))) < 12), 'corners stay on the same spot (within 12 m of the GPS points)');
   // reopen: the draft area shown is the GPS one, and Back to the GPS points restores them
-  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#bField'); await page.click('#bField'); await page.waitForSelector('#fRes');
+  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#aTools'); await page.click('#aTools'); await page.click('#tField'); await page.waitForSelector('#fRes');
   ok(!/already drawn from tape/.test(await page.innerText('#sheet')), 'reopened plan is not treated as a pure tape plot');
   ok(await page.isVisible('#fUndo'), 'Back to the GPS points is offered');
   await page.click('#fUndo'); await page.waitForSelector('#sheet button:has-text("Go back")'); await page.click('#sheet button:has-text("Go back")'); await page.waitForTimeout(600);

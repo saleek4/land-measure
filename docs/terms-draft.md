@@ -11,7 +11,7 @@ Decisions used (from the owner, 2026-11-30):
 - Refunds: Google Play refund policy, plus: if Pro does not unlock after payment, we fix it or refund it.
 - Provider: Simple Solve Studio, . Contact by email only. No home address on any page.
 - Law: India. Courts: Malappuram, Kerala (consumer rights stay).
-- Ads: none at launch (may be added later with notice). Cloud account: off. Web (iPhone) version: free / Lite.
+- Ads: Google AdMob in the free Android app, none for Pro or on the web (owner, 2026-12-06). Cloud account: off. Web (iPhone) version: free / Lite.
 
 ---
 
@@ -38,7 +38,7 @@ We give you a **limited, non-exclusive, revocable** licence to use the app for y
 
 ## 4. "As is" and third-party services
 - The app is provided **"as is" and "as available"**. We do not promise it will be error-free, always available, or accurate.
-- The app uses services we do not control: **Esri World Imagery** (satellite pictures), **OpenStreetMap / Nominatim** (place search), **Google Play** (downloads and payments), and **Google ARCore** (AR distance, Android only). These can change, stop, or be wrong. Their own terms apply to them.
+- The app uses services we do not control: **Esri World Imagery** (satellite pictures), **OpenStreetMap / Nominatim** (place search), **Google Play** (downloads and payments), **Google AdMob** (ads in the free Android app), and **Google ARCore** (AR distance, Android only). These can change, stop, or be wrong. Their own terms apply to them.
 - 
 ## 5. Limits on our responsibility
 - As far as the law allows, we are **not responsible for indirect or consequential loss** (for example lost income, lost land deals, or wrong decisions made from the results).

@@ -58,7 +58,7 @@ const crs = [[0, 2], [2, 4], [4, 6], [0, 6], [0, 4]];
   // saved plot lists the crosses of the sketch
   await page.click('#mSave'); await page.waitForSelector('#sN'); await page.fill('#sN', 'Sketch'); await page.click('#sOk'); await page.waitForTimeout(300);
   await page.click('nav button[data-tab=plots]'); await page.waitForSelector('.plotitem'); await page.click('.plotitem'); await page.waitForTimeout(300);
-  const det = await page.innerText('#app'); ok(/Crosses: 1→3/.test(det) && /3→5/.test(det) && /1→5/.test(det) && /5→7/.test(det) && /1→7/.test(det), 'saved plot lists the sketch crosses with real corner numbers');
+  await page.click('#dCor > summary'); const det = await page.innerText('#app'); ok(/Crosses: 1→3/.test(det) && /3→5/.test(det) && /1→5/.test(det) && /5→7/.test(det) && /1→7/.test(det), 'saved plot lists the sketch crosses with real corner numbers');
   // 12 corners fit the sheet
   await TH.startWay(page, 'tape'); await page.waitForSelector('#tN');
   await page.selectOption('#tN', { value: '12' }); await page.waitForSelector('#tHub');

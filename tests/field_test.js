@@ -26,14 +26,14 @@ const mkDraft = xy => ({ name: 'Field test', place: '', notes: '', mode: 'corner
   const choice = async label => { await page.click('#sheet button:has-text("' + label + '")'); await page.waitForTimeout(350); };
 
   // ---- entry points
-  ok(await page.isVisible('#bField'), 'Measure tab shows the Field plan button for a 5-corner draft');
+  ok(await page.isVisible('#aTools'), 'Measure tab shows the Field plan button for a 5-corner draft');
   ok(await page.isVisible('#bPlace') && /Place corner 6 on the satellite map/.test(await page.innerText('#bPlace')), 'weak-GPS button offers to place corner 6 on the map');
   await page.click('#bPlace'); await page.waitForTimeout(500);
   ok(await page.isVisible('#mapc') && /Tap the corner on the map/.test(await page.innerText('#toast')), 'weak-GPS button opens the map with a hint');
-  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#bField');
+  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#aTools');
 
   // ---- the plan
-  await page.click('#bField'); await page.waitForSelector('#fRes');
+  await page.click('#aTools'); await page.click('#tField'); await page.waitForSelector('#fRes');
   let t = await sheetTxt();
   ok(/5 sides \+ 2 crosses = 7 tape readings/.test(t), 'plan says 5 sides + 2 crosses = 7 tape readings');
   ok(/1 · Mark the corners/.test(t) && /2 · Measure the sides/.test(t) && /3 · Measure the crosses/.test(t) && /4 · One check cross/.test(t), 'plan lists the four steps');
@@ -79,7 +79,7 @@ const mkDraft = xy => ({ name: 'Field test', place: '', notes: '', mode: 'corner
 
   // typed lengths survive closing the app
   await page.reload(); await page.waitForTimeout(500);
-  await page.click('#bField'); await page.waitForSelector('#fRes');
+  await page.click('#aTools'); await page.click('#tField'); await page.waitForSelector('#fRes');
   ok((await page.inputValue('input[data-fs="2"]')) === D(truth[2], truth[3]).toFixed(3) && (await page.inputValue('#fChk')) === D(ck, ck2).toFixed(3), 'typed lengths are still there after reopening the app');
 
   // changing the hub keeps what was typed and asks only for what is missing
@@ -121,7 +121,7 @@ const mkDraft = xy => ({ name: 'Field test', place: '', notes: '', mode: 'corner
   // ---- a draft numbered clockwise gets a clockwise tape plot (mirrored)
   const cwTruth = truth.slice().reverse(), cwDraft = draftXY.slice().reverse();
   await page.evaluate(x => localStorage.setItem('lm.draft.v1', JSON.stringify(x)), mkDraft(cwDraft)); await page.reload(); await page.waitForTimeout(500);
-  await page.click('nav button[data-tab=measure]'); await page.click('#bField'); await page.waitForSelector('#fRes');
+  await page.click('nav button[data-tab=measure]'); await page.click('#aTools'); await page.click('#tField'); await page.waitForSelector('#fRes');
   await typeTruth(cwTruth);
   ok(/96\.0\d\s*cent/.test(await page.innerText('#fRes')), 'clockwise numbering: same area');
   await page.click('#fPut'); await choice('Replace'); await page.waitForTimeout(500);

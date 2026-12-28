@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const b = await chromium.launch(TH.launchOpts());
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('http://localhost:8846/'); await page.waitForTimeout(400);
+  await page.goto('http://localhost:8846/'); await page.waitForTimeout(400); await TH.moreTools(page);
   // make the test photo: 4 x 3 golden squares (12), touching with thin dark gaps, on a noisy grey tray with bright streaks, a dark border outside
   const png = await page.evaluate(() => {
     const W = 600, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');

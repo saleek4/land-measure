@@ -43,7 +43,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(!/Back up your plots/i.test(await page.innerText("#app")), "reminder disappears after the backup");
   // More tab text
   await page.click('nav button[data-tab=more]'); await page.waitForTimeout(200);
-  const mt = await page.innerText('#app'); ok(/every saved plot is erased/.test(mt) && /Last backup: today \(2 plots\)/.test(mt) && /Do not delete the icon/.test(mt), 'More tab explains the risk and shows the last backup');
+  const mt = await page.innerText('#app'); ok(/every saved plot\s+is erased/.test(mt) && /Last backup: today \(2 plots\)/.test(mt) && /Do not delete the icon/.test(mt), 'More tab explains the risk and shows the last backup');
   await page.screenshot({ path: TH.shot('bk3_more.png'), fullPage: false });
   // wipe everything (what deleting the icon does) and restore from the file
   await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(500);

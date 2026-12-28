@@ -29,8 +29,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   ok(await page.$eval('nav button.on', e => e.dataset.tab) === 'map' && await page.isVisible('#mGps') && await page.isVisible('#lWalk') && await page.isVisible('#lPlan'), 'Measure land opens the Land screen with GPS corner, Walk and Sketch / tape');
   const bb = await page.locator('#mapc').boundingBox(), at = (x, y) => page.mouse.click(bb.x + x, bb.y + y);
   for (const [x, y] of [[110, 200], [260, 190], [270, 330], [120, 340]]) { await at(x, y); await page.waitForTimeout(120); }
-  ok(/cent/.test(await page.innerText('#mpanel')) && /GPS corner 5/.test(await page.innerText('#mGps')), 'Area: 4 taps give an area');
-  await page.click('#lPlan'); await page.waitForSelector('#sheet button[data-m=sk]'); ok(true, 'Sketch / tape opens the plan ways'); await page.click('#npX');
+  ok(/cent/.test(await page.innerText('#mpanel')) && await page.isVisible('#mSave') && !(await page.$('#lPlan')), 'Area: 4 taps give an area, Save appears, the ways to start are gone');
   // Distance
   await page.click('#lmode [data-lm=dist]'); await page.waitForSelector('#ldAa');
   await at(110, 200); await page.waitForTimeout(150);

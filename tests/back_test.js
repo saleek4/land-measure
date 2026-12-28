@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
     localStorage.setItem('lm.backupask.v1', String(Date.now()));
   });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('http://localhost:8847/'); await page.waitForTimeout(500);
+  await page.goto('http://localhost:8847/'); await page.waitForTimeout(500); await TH.moreTools(page);
   const tab = () => page.$eval('nav button.on', e => e.dataset.tab);
   const back = async () => { await page.goBack(); await page.waitForTimeout(200); };
   // a tool sheet: the X at the top closes it, and so does Back

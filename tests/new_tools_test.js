@@ -34,7 +34,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const b = await chromium.launch(TH.launchOpts());
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: false, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('http://localhost:8821/'); await page.waitForTimeout(500);
+  await page.goto('http://localhost:8821/'); await page.waitForTimeout(500); await TH.moreTools(page);
   const tiles = await page.$$eval('button[data-mt]', a => a.map(x => x.dataset.mt));
   ok(['prayer', 'angle', 'clock', 'count', 'metal', 'steps', 'ruler'].every(t => tiles.includes(t)), 'Home has the new tiles'); ok(!tiles.includes('plumb'), 'no separate Plumb tile (Level has Phone upright)');
   const close = async () => { await page.evaluate(() => { const x = document.querySelector('#tlX,#tnOk'); if (x) x.click(); }); await page.waitForTimeout(300); };

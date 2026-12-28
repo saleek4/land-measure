@@ -49,7 +49,7 @@ const srv = http.createServer((qq, r) => { if (qq.url.indexOf('sw.js') >= 0) { r
           history: () => Promise.resolve({ days, on: window.__st.on, perm: window.__st.perm }) } } };
     }, native);
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-    await page.goto('http://localhost:8845/'); await page.waitForTimeout(500);
+    await page.goto('http://localhost:8845/'); await page.waitForTimeout(500); await TH.moreTools(page);
     return { ctx, page, errs, tiles: () => tiles };
   };
   const ori = (page, a, be, ga) => page.evaluate(([a, be, ga]) => { const e = new Event('deviceorientationabsolute'); e.alpha = a; e.beta = be; e.gamma = ga; e.absolute = true; window.dispatchEvent(e); const e2 = new Event('deviceorientation'); e2.alpha = a; e2.beta = be; e2.gamma = ga; e2.absolute = true; window.dispatchEvent(e2); }, [a, be, ga]);

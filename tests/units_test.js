@@ -70,12 +70,12 @@ const cor = [[lat0, lon0], [lat0 + dLat, lon0], [lat0 + dLat, lon0 + dLon], [lat
   await page.keyboard.press('Escape'); await page.evaluate(() => { const o = document.getElementById('ov'); if (o && o.classList.contains('on')) o.click(); }); await page.waitForTimeout(150);
   await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150);
   // tap the number in the Result: cycles cent, acre, sq m, sq ft, then back to guntha
-  const resTab = await page.$('.big-num[data-cyc]');
+  const resTab = await page.$('[data-cyc]');
   if (resTab) {
     const seen = [];
-    for (let i = 0; i < 5; i++) { seen.push(/guntha|cent|acre|sq m|sq ft/.exec(await page.innerText('.big-num[data-cyc]'))[0]); await page.click('.big-num[data-cyc]'); await page.waitForTimeout(150); }
+    for (let i = 0; i < 5; i++) { seen.push(/guntha|cent|acre|sq m|sq ft/.exec(await page.innerText('[data-cyc]'))[0]); await page.click('[data-cyc]'); await page.waitForTimeout(150); }
     ok(seen.join() === 'guntha,cent,acre,sq m,sq ft', 'tapping the number cycles through the four main units and keeps guntha: ' + seen.join());
-    ok(/guntha/.test(await page.innerText('.big-num[data-cyc]')), 'after sq ft it comes back to guntha');
+    ok(/guntha/.test(await page.innerText('[data-cyc]')), 'after sq ft it comes back to guntha');
     ok(await page.$('details.tip summary') !== null, 'the result has a More units list');
   } else ok(false, 'a result number with data-cyc was found');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

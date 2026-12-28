@@ -32,13 +32,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const area = txt.match(/([\d,]+)\s*sq ft/); console.log('result head:', txt.split('\n').filter(Boolean).slice(8, 18).join(' | ').slice(0, 300));
   ok(/sq ft/.test(txt) && /Perimeter\s*[\d,.]+ ft/.test(txt), 'result shows sq ft and perimeter in ft');
   // 3000 m2 => 32,292 sq ft
-  const big = (await page.innerText('.big-num')).replace(/[^\d,]/g, '').replace(/,/g, ''); ok(Math.abs(+big - 3000 * 10.7639) / 32292 < 0.03, 'sq ft value about 32,292: ' + big);
+  const big = (await page.innerText('#app [data-cyc]')).replace(/[^\d,]/g, '').replace(/,/g, ''); ok(Math.abs(+big - 3000 * 10.7639) / 32292 < 0.03, 'sq ft value about 32,292: ' + big);
   ok(/ft/.test(await page.innerText('#mmInfo')), 'mini map info uses ft: ' + (await page.innerText('#mmInfo')).replace(/\n/g, ' ').slice(0, 80));
   // tap the number cycles unit
-  await page.click('.big-num'); await page.waitForTimeout(200);
-  ok(/cent/.test(await page.innerText('.big-num')), 'tapping the number cycles to cent');
-  await page.click('.big-num'); await page.click('.big-num'); await page.click('.big-num'); await page.waitForTimeout(200);
-  ok(/sq ft/.test(await page.innerText('.big-num')), 'cycles back to sq ft');
+  await page.click('#app [data-cyc]'); await page.waitForTimeout(200);
+  ok(/cent/.test(await page.innerText('#app [data-cyc]')), 'tapping the number cycles to cent');
+  await page.click('#app [data-cyc]'); await page.click('#app [data-cyc]'); await page.click('#app [data-cyc]'); await page.waitForTimeout(200);
+  ok(/sq ft/.test(await page.innerText('#app [data-cyc]')), 'cycles back to sq ft');
   // map tab
   await page.click('nav button[data-tab=map]'); await page.waitForSelector('#mapc'); await page.waitForTimeout(900);
   const panel = await page.innerText('#mpanel'); console.log('PANEL:', panel.replace(/\n/g, ' | '));

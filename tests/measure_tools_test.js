@@ -25,7 +25,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
   const b = await chromium.launch(TH.launchOpts());
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S911B Build/UP1A) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('http://localhost:8820/'); await page.waitForTimeout(500);
+  await page.goto('http://localhost:8820/'); await page.waitForTimeout(500); await TH.moreTools(page);
   const tiles = await page.$$eval('button[data-mt]', a => a.map(x => x.dataset.mt));
   ok(['land', 'ar', 'compass', 'level', 'height', 'gps', 'sound', 'light', 'baro'].every(t => tiles.includes(t)), 'Home has all measure tiles: ' + tiles.join(','));
   await page.click('button[data-mt=baro]'); await page.waitForTimeout(200);
@@ -65,7 +65,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
     Sensors: { has: (o) => Promise.resolve({ ok: o.name !== 'light' }), start: (o) => { window.__started = (window.__started || []).concat(o.name); return Promise.resolve(); }, stop: (o) => { window.__stopped = (window.__stopped || []).concat(o.name); return Promise.resolve(); },
       addListener: (n, f) => { window.__sl.push(f); return Promise.resolve({ remove() { window.__removed = (window.__removed || 0) + 1; } }); } } } }; });
   const p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
-  await p2.goto('http://localhost:8820/'); await p2.waitForTimeout(500);
+  await p2.goto('http://localhost:8820/'); await p2.waitForTimeout(500); await TH.moreTools(p2);
   await p2.click('button[data-mt=baro]'); await p2.waitForTimeout(300);
   await p2.evaluate(() => window.__sl.forEach(f => f({ name: 'pressure', value: 1000.00 }))); await p2.waitForTimeout(100);
   await p2.click('#brZ');

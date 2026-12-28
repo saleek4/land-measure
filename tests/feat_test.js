@@ -115,26 +115,26 @@ const mpp = 156543.03392 * Math.cos(11.05 * Math.PI / 180) / Math.pow(2, 19);
   await page.click('#vOk'); await page.waitForTimeout(150);
   await page.screenshot({ path: TH.shot('f13_badge.png') });
   // ---- save the plot, open detail
-  await page.click('#mSave'); await page.waitForSelector('#sN'); await page.fill('#sN', 'Test plot'); await page.click('#sOk'); await page.waitForSelector('#bKml');
+  await page.click('#mSave'); await page.waitForSelector('#sN'); await page.fill('#sN', 'Test plot'); await page.click('#sOk'); await page.waitForSelector('#bShareM');
   const det = await page.innerText('#app');
   ok(/Boundary stone near the well/.test(det) && await page.locator('.thumbs img').count() === 1, 'detail shows the note and the photo');
   ok(/Record vs measured/.test(det) && /excluded areas/i.test(det), 'detail shows record compare and excluded areas');
   await page.screenshot({ path: TH.shot('f14_detail.png'), fullPage: true });
   // exports
   const getDl = async sel => { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click(sel)]); const f = TH.tmp('dl_' + dl.suggestedFilename()); await dl.saveAs(f); return f; };
-  let pdf; try { pdf = await getDl('#bPdf'); } catch (e) { console.log('no pdf download', e.message); }
+  let pdf; try { pdf = await (await page.click('#bShareM'), getDl('#bPdf')); } catch (e) { console.log('no pdf download', e.message); }
   if (pdf) { const info = execFileSync('pdfinfo', [pdf]).toString(); ok(/Pages:\s+1/.test(info) && /A4/.test(info), 'PDF plan is one A4 page'); execFileSync('pdftoppm', ['-png', '-r', '60', '-singlefile', pdf, TH.tmp('plan_pdf')]); ok(fs.existsSync(TH.tmp('plan_pdf.png')), 'PDF renders'); }
-  let png; try { png = await getDl('#bPng'); } catch (e) { console.log('no png download', e.message); }
+  let png; try { png = await (await page.click('#bShareM'), getDl('#bPng')); } catch (e) { console.log('no png download', e.message); }
   if (png) { const dim = execFileSync('python3', ['-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]);print(im.size)', png]).toString().trim(); ok(dim === '(1240, 1754)', 'plan picture is ' + dim); fs.copyFileSync(png, TH.shot('f15_plan.png')); }
-  await page.click('#bKml'); await page.waitForSelector('#shTxt'); const kml = await page.inputValue('#shTxt'); await page.click('#shClose');
+  await page.click('#bShareM'); await page.click('#bKml'); await page.waitForSelector('#shTxt'); const kml = await page.inputValue('#shTxt'); await page.click('#shClose');
   ok(/<innerBoundaryIs>/.test(kml) && /Boundary stone near the well/.test(kml) && /<Polygon>/.test(kml), 'KML has the plot, the excluded area and the note');
   fs.writeFileSync(TH.tmp('plot.kml'), kml);
-  await page.click('#bGeo'); await page.waitForSelector('#shTxt'); const gj = JSON.parse(await page.inputValue('#shTxt')); await page.click('#shClose');
+  await page.click('#bShareM'); await page.click('#bGeo'); await page.waitForSelector('#shTxt'); const gj = JSON.parse(await page.inputValue('#shTxt')); await page.click('#shClose');
   ok(gj.features[0].geometry.coordinates.length === 2 && gj.features[0].properties.record_sqm > 0, 'GeoJSON has an inner ring and the record area');
-  await page.click('#bShare'); await page.waitForSelector('#shTxt'); const sm = await page.inputValue('#shTxt'); await page.click('#shClose');
+  await page.click('#bShareM'); await page.click('#bShare'); await page.waitForSelector('#shTxt'); const sm = await page.inputValue('#shTxt'); await page.click('#shClose');
   ok(/Record area: 80\.00 cent/.test(sm) && /excluded/.test(sm) && /Boundary stone/.test(sm), 'summary has record, excluded and the note');
   // delete the plot -> photo is removed from IndexedDB
-  await page.click('#bDel'); await page.click('#sheet button[data-i="0"]'); await page.waitForTimeout(600);
+  await page.click('#bMoreM'); await page.click('#bDel'); await page.click('#sheet button[data-i="0"]'); await page.waitForTimeout(600);
   ok((await keys()).length === 0, 'photo is removed after the plot is deleted');
 
   console.log('JS ERRORS:', JSON.stringify(errs)); await b.close(); srv.close();

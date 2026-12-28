@@ -137,7 +137,7 @@ async function supabase(route) {
   await tab(pb, 'plots'); ok(JSON.stringify(await names(pb)) === JSON.stringify(['Plot A']), 'a second phone gets Plot A after signing in');
   const lsB = await pb.evaluate(() => JSON.parse(localStorage.getItem('lm.plots.v1'))); ok(lsB[0].corners.length === 4 && lsB[0].tape && lsB[0].tape.hub === 0, 'the plot arrives complete (corners and tape data)');
   // delete on B -> A loses it
-  await pb.click('.plotitem'); await pb.waitForSelector('#bDel'); await pb.click('#bDel'); ok(/from your account/.test(await pb.innerText('#sheet')), 'delete warning mentions the account'); await pb.click('#sheet button.danger'); await pb.waitForTimeout(300); await sleep(2400);
+  await pb.click('.plotitem'); await pb.click('#bMoreM'); await pb.click('#bDel'); ok(/from your account/.test(await pb.innerText('#sheet')), 'delete warning mentions the account'); await pb.click('#sheet button.danger'); await pb.waitForTimeout(300); await sleep(2400);
   ok(remote('u1').length === 0 && Object.values(DB.docs.u1).some(d => d.del && d.json === ''), 'deleting leaves a "deleted" note in the cloud');
   await page.reload(); await page.waitForTimeout(2200); await tab(page, 'plots');
   ok((await names(page)).length === 0, 'the first phone removes the deleted plot on its next sync');

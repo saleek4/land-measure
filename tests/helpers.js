@@ -27,8 +27,12 @@ module.exports = {
   async startWay(page, m) {
     await page.click('nav button[data-tab=map]'); await page.waitForTimeout(250);
     if (await page.$('#lmode button[data-lm=area]:not(.on)')) { await page.click('#lmode button[data-lm=area]'); await page.waitForTimeout(100); }
-    if (m === 'gps') { await page.click('#lDet'); await page.waitForTimeout(150); return; }   // the plot details page with the GPS corner card
+    if (m === 'gps') { await page.click('#mTools'); await page.click('#lDet'); await page.waitForTimeout(150); return; }   // the plot details page with the GPS corner card
     if (m === 'sk' || m === 'photo' || m === 'tape') { await page.click('#lPlan'); await page.waitForSelector('#sheet button[data-m=' + m + ']'); await page.click('#sheet button[data-m=' + m + ']'); }
+  },
+  // v58: the less common tools are behind "More tools" on Home (stays open once opened)
+  async moreTools(page) {
+    if (await page.$('#moreT:not([open])')) { await page.click('#moreT > summary'); await page.waitForTimeout(100); }
   },
   // v55: compass / level / height open only after the phone sends motion data; this sends one reading right after the tap
   async sensorTap(page, sel) {

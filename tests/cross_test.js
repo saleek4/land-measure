@@ -61,7 +61,7 @@ const sides = pent.map((p, i) => D(p, pent[(i + 1) % 5]));
   // save the plot and look at the detail card
   await page.waitForSelector('#mSave'); await page.click('#mSave'); await page.waitForSelector('#sN'); await page.fill('#sN', 'Pent'); await page.click('#sOk'); await page.waitForTimeout(300);
   await page.click('nav button[data-tab=plots]'); await page.waitForSelector('.plotitem'); await page.click('.plotitem'); await page.waitForTimeout(300);
-  const det = await page.innerText('#app'); ok(/Crosses: 4→1/.test(det) && /4→2/.test(det), 'saved plot lists the crosses with real corner numbers');
+  await page.click('#dCor > summary'); const det = await page.innerText('#app'); ok(/Crosses: 4→1/.test(det) && /4→2/.test(det), 'saved plot lists the crosses with real corner numbers');
   // 3 corners: no crosses at all
   await TH.startWay(page, 'tape'); await page.waitForSelector('#tN'); await page.selectOption('#tN', { value: '3' }); await page.waitForTimeout(200);
   ok(!(await page.$('#tHub')) && !/Crosses/.test(await page.innerText('#sheet')), 'a triangle shows no crosses');

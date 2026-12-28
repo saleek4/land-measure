@@ -43,7 +43,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await tab(page, 'more');
   const t = await page.innerText('#app');
   ok(/Do not uninstall the app/.test(t) && !/Do not delete the icon/.test(t), 'Settings uses Android wording for the backup warning');
-  ok(!/Install on iPhone/i.test(t), 'the "Install on iPhone" help is hidden in the Android app');
+  ok(!/Install on iPhone/i.test(await page.textContent('#helpAll')), 'the "Install on iPhone" help is hidden in the Android app');
   ok(/about measure all/i.test(t) && /not a legal survey/i.test(t) && /privacy policy/i.test(t), 'Settings has the About card with the survey disclaimer and privacy link');
   ok(await page.$eval('#app a[href*="privacy.html"]', a => /^https:\/\/saleek4\.github\.io\/land-measure\/privacy\.html$/.test(a.href)), 'the privacy link is a full web address (works inside the app)');
   await page.screenshot({ path: TH.shot('and1_settings.png'), fullPage: true });
@@ -57,7 +57,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(r.sh && /^file:\/\/\/cache\/measure-all-backup/.test(r.sh.url), 'the share sheet is opened with that file');
   ok(dl === 0, 'no browser download is started');
   ok(/Backup saved/.test(await page.innerText('#toast')), 'the app says the backup was saved after the share sheet opened');
-  await page.click('#bKmlAll'); await page.waitForTimeout(500);
+  await page.click('#bkMore > summary'); await page.click('#bKmlAll'); await page.waitForTimeout(500);
   const k = await page.evaluate(() => ({ wf: window.__wf, sh: window.__sh }));
   ok(k.wf && k.wf.path === 'land-plots.kml' && /<kml/.test(Buffer.from(k.wf.data, 'base64').toString('utf8')) && /land-plots\.kml$/.test(k.sh.url), 'KML export also goes through the Android share sheet');
   // a cancelled share does not fall back to a download
@@ -66,7 +66,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(dl2 === 0 && !!(await B.page.evaluate(() => window.__sh)), 'cancelling the share sheet does not start a download');
   // normal browser / iPhone web app: nothing changes
   const C = await mk(false, false); await tab(C.page, 'more'); const tc = await C.page.innerText('#app');
-  ok(/Do not delete the icon/.test(tc) && /Install on iPhone/i.test(tc) && /about measure all/i.test(tc), 'without the Android app the Settings tab keeps the iPhone wording');
+  ok(/Do not delete the icon/.test(tc) && /Install on iPhone/i.test(await C.page.textContent('#helpAll')) && /about measure all/i.test(tc), 'without the Android app the Settings tab keeps the iPhone wording');
   ok(A.errs.length + B.errs.length + C.errs.length === 0, 'no JS errors ' + A.errs.concat(B.errs, C.errs).join('|'));
   await b.close(); srv.close();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

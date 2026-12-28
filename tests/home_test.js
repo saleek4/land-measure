@@ -53,7 +53,7 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   // ---- the chooser: three ways, the third has three more
   ok(!(await page.$('#pNew')), 'Plots tab has no second Measure button (it is on Home)');
   await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150); await page.click('#bNewPlot'); await page.waitForSelector('#lmode');
-  ok(await tab() === 'map' && await page.isVisible('#mGps') && await page.isVisible('#lWalk') && await page.isVisible('#lPlan') && await page.isVisible('#lDet'), 'Measure land opens the Land screen: GPS corner, Walk, Sketch / tape, Details');
+  ok(await tab() === 'map' && await page.isVisible('#mGps') && await page.isVisible('#lWalk') && await page.isVisible('#lPlan') && await page.isVisible('#mTools') && !(await page.$('#mSave')), 'Measure land opens the Land screen: GPS corner, Walk, Sketch / tape, More; no Save yet');
   await page.click('#lPlan'); await page.waitForSelector('#npB');
   const plan3 = await page.$$eval('#sheet button[data-m]', a => a.map(e => e.dataset.m));
   ok(JSON.stringify(plan3) === JSON.stringify(['sk', 'photo', 'tape']), 'the plan way offers sketch, photo and tape lengths: ' + plan3.join(', '));
@@ -75,14 +75,11 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   await setDraft(d);
   ok(await page.$('#bNewPlot') !== null && await page.$('#bSave') !== null && await page.$('#fName') !== null && (await page.inputValue('#fName')) === 'Half done', 'a plot in progress shows Save plot, its name and a New plot button');
   ok(/not saved yet/.test(await page.innerText('.ph')), 'the header says the plot is not saved yet');
-  const ids = ['#aEdit', '#aFit', '#aMove', '#aSplit', '#aHole', '#bRec', '#bField'];
-  ok((await Promise.all(ids.map(s => page.$(s)))).every(Boolean), 'What next? has Edit, Fit, Move, Split, Exclude, Compare with record, Check with a tape');
-  const grp = await page.$$eval('#app .tgrp', a => a.map(e => e.textContent.trim()));
-  ok(JSON.stringify(grp) === JSON.stringify(['Fix the shape', 'Divide the land', 'Check and compare']), 'the buttons are in 3 groups: ' + grp.join(' / '));
+  ok(await page.isVisible('#aTools') && !(await page.$('#app .tgrp')), 'one button leads to split and the rest');
   ok(/Capture corner 4/.test(await page.innerText('#bCap')) && /Measure with GPS/.test(await page.innerText('#app')), 'the GPS card is still there to add a corner');
   ok(/3 corners taken/.test(await page.innerText('.next')) && /Capture corner 4/.test(await page.innerText('.next')), 'the hint says to capture the next corner, not that the area is final');
-  const yCap = await page.$eval('#bCap', e => e.getBoundingClientRect().top + window.scrollY), yEdit = await page.$eval('#aEdit', e => e.getBoundingClientRect().top + window.scrollY);
-  ok(yCap < 700 && yCap < yEdit, 'with 3 GPS corners the Capture button is on the first screen, above What next? (y=' + Math.round(yCap) + ')');
+  const yCap = await page.$eval('#bCap', e => e.getBoundingClientRect().top + window.scrollY), yEdit = await page.$eval('#aTools', e => e.getBoundingClientRect().top + window.scrollY);
+  ok(yCap < 700 && yCap < yEdit, 'with 3 GPS corners the Capture button is on the first screen, above the tools button (y=' + Math.round(yCap) + ')');
   await page.fill('#fPlace', 'Near the well'); await page.waitForTimeout(100);
   ok((await lsDraft()).place === 'Near the well', 'the place typed on Home is kept in the draft');
 
@@ -92,8 +89,8 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   ok(/not saved yet/.test(askT) && /Save it, then start new/.test(askT) && /Throw it away/.test(askT) && /Keep working/.test(askT), 'it asks what to do with the unsaved plot');
   await page.click('#sheet button:has-text("Keep working")'); await page.waitForTimeout(150);
   ok((await lsDraft()).corners.length === 3 && (await lsPlots()).length === 4, 'Keep working changes nothing');
-  await pick('sk'); await page.waitForTimeout(250);
-  await page.click('#sheet button:has-text("Save it, then start new")'); await page.waitForSelector('#skSvg', { state: 'visible' });
+  await page.click('nav button[data-tab=map]'); await page.click('#mTools'); await page.click('#tNew'); await page.waitForTimeout(250);
+  await page.click('#sheet button:has-text("Save it, then start new")'); await page.waitForTimeout(200); await pick('sk'); await page.waitForSelector('#skSvg', { state: 'visible' });
   const pl = await lsPlots(); ok(pl.length === 5 && pl[0].name === 'Half done' && pl[0].place === 'Near the well' && (await lsDraft()).corners.length === 0, 'Save it, then start new: the plot is saved with its name and place, and a blank sketch opens');
   await page.click('#skX'); await page.waitForTimeout(200);
   await setDraft(d);
@@ -103,16 +100,25 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
 
   // ---- the Result buttons start their tool on the map
   await setDraft({ ...base, corners: cor('gps') });
-  await page.click('#aSplit'); await page.waitForSelector('#spc'); ok(await tab() === 'map', 'Split this plot (from Home) opens the split card on the map');
-  await home(); await page.click('#aHole'); await page.waitForSelector('#hDone'); ok(await tab() === 'map', 'Exclude an area (from Home) starts marking an area on the map'); await page.click('#hDone'); await page.waitForTimeout(150);
-  await home(); await page.click('#aFit'); await page.waitForSelector('#fiV'); ok(await tab() === 'map', 'Fit to a wanted area (from Home) opens the fit sheet on the map'); await closeAny();
-  await home(); await page.click('#aEdit'); await page.waitForTimeout(250); ok(await tab() === 'map' && /edit it/.test(await page.innerText('#toast')), 'Edit sides and points (from Home) goes to the map in edit mode');
-  await home(); await page.click('#aMove'); await page.waitForTimeout(200); ok(await tab() === 'measure' && /GPS points would lose/.test(await page.innerText('#toast')), 'Move or turn says why it cannot move GPS points and stays on Home');
-  await page.click('#bRec'); await page.waitForSelector('#rcV'); ok(true, 'Compare with record area opens its sheet on Home'); await closeAny();
+  const more = async (id) => { await home(); await page.click('#aTools'); await page.waitForSelector(id); await page.click(id); };
+  await home(); await page.click('#aTools'); await page.waitForSelector('#tClose');
+  const ids = ['#lDet', '#tFit', '#tMove', '#tSplit', '#tHole', '#tRec', '#tField', '#tTape'];
+  ok((await Promise.all(ids.map(q => page.isVisible(q)))).every(Boolean), 'More has Details, Fit, Move, Split, Exclude, Compare with record, Check with a tape, Tape lengths'); await closeAny();
+  await more('#tSplit'); await page.waitForSelector('#spc'); ok(await tab() === 'map', 'Split opens the split card on the map');
+  await more('#tHole'); await page.waitForSelector('#hDone'); ok(true, 'Exclude an area starts marking an area on the map'); await page.click('#hDone'); await page.waitForTimeout(150);
+  await more('#tFit'); await page.waitForSelector('#fiV'); ok(true, 'Fit to a wanted area opens the fit sheet'); await closeAny();
+  await page.click('#mEdit'); await page.waitForTimeout(250); ok(/edit it/.test(await page.innerText('#toast')), 'Edit sides and points goes to edit mode');
+  await more('#tMove'); await page.waitForTimeout(200); ok(/GPS points would lose/.test(await page.innerText('#toast')), 'Move or turn says why it cannot move GPS points'); await closeAny();
+  await more('#tRec'); await page.waitForSelector('#rcV'); ok(true, 'Compare with record area opens its sheet'); await closeAny();
+  await page.click('nav button[data-tab=map]'); await page.waitForTimeout(200);
+  ok(await page.isVisible('#mGps') && !(await page.$('#lWalk')) && await page.isVisible('#mSave'), 'GPS plot with 3 corners: GPS corner and Save stay on the bar, Walk is gone');
+  await setDraft({ ...base, corners: cor('map') }); await page.click('nav button[data-tab=map]'); await page.waitForTimeout(200);
+  ok((await page.$$('#mtb button')).length === 4 && !(await page.$('#mGps')), 'map plot with an area: only Undo, Edit, More, Save');
+  await page.click('#mTools'); ok(await page.isVisible('#tGps'), 'a GPS corner can still be added from More'); await closeAny(); await home();
 
   // ---- the other ways: what Home shows for them
   await setDraft({ ...base, corners: cor('map') });
-  ok(!(await page.$('#bCap')) && await page.isVisible('#bToMap') && /Open the satellite map/.test(await page.innerText('#bToMap')), 'a plot made on the map has no GPS card, only Open the satellite map');
+  ok(!(await page.$('#bCap')) && await page.isVisible('#bToMap') && /Open the map/.test(await page.innerText('#bToMap')), 'a plot made on the map has no GPS card, only Open the map');
   await setDraft({ ...base, corners: cor('tape'), tape: { sides: ['10', '10', '10'], diags: [], u: 'm', hub: 0 } });
   ok(/Edit tape lengths/.test(await page.innerText('#bTape')) && !(await page.$('#bCap')), 'a plot from tape lengths shows Edit tape lengths');
   await page.click('#bTape'); await page.waitForSelector('#tN'); ok(true, 'Edit tape lengths opens the tape list'); await closeAny();
@@ -124,15 +130,16 @@ const plots = [mk('a1', 'Sketch plot', 'tape', true), mk('b22', 'Road side', 'gp
   // ---- Settings: Backup first, help folded away
   await page.click('nav button[data-tab=more]'); await page.waitForTimeout(200);
   const h2 = await page.$$eval('#app .card > h2', a => a.map(e => e.textContent.trim()));
-  ok(h2[0] === 'Backup' && h2.includes('Units') && h2.includes('GPS'), 'Settings starts with Backup, then Units and GPS: ' + h2.join(' / '));
-  ok((await page.$$('details.help')).length === 5 && (await page.$$('details.help[open]')).length === 0, 'the 5 help topics are folded away');
-  ok((await Promise.all(['#bExp', '#bImp', '#sUnit', '#sLU', '#sDur', '#sAcc'].map(s => page.isVisible(s)))).every(Boolean), 'the settings and backup buttons are all in view, not folded');
+  ok(h2[0] === 'Backup' && h2.includes('Units') && (await page.$('#gpsSet:not([open])')) !== null, 'Settings starts with Backup, then Units; GPS settings are folded: ' + h2.join(' / '));
+  ok((await page.$$('#helpAll details')).length === 5 && !(await page.$('#helpAll[open]')), 'the 5 help topics are behind one Help line');
+  ok((await Promise.all(['#bExp', '#bImp', '#sUnit', '#sLU'].map(s => page.isVisible(s)))).every(Boolean), 'units and backup buttons are in view');
+  await page.click('#gpsSet > summary'); ok(await page.isVisible('#sDur') && await page.isVisible('#sAcc'), 'GPS settings open with one tap');
 
   // ---- a saved plot: buttons in groups
   await page.click('nav button[data-tab=plots]'); await page.waitForTimeout(200); await page.click('.plotitem'); await page.waitForTimeout(300);
-  const g2 = await page.$$eval('#app .tgrp', a => a.map(e => e.textContent.trim()));
-  ok(JSON.stringify(g2) === JSON.stringify(['Work on it', 'Share', 'For other apps', 'Manage']), 'a saved plot groups its buttons: ' + g2.join(' / '));
-  ok((await Promise.all(['#bMap', '#bSplit', '#bRec', '#bPdf', '#bPng', '#bShare', '#bKml', '#bGeo', '#bRename', '#bDel'].map(s => page.$(s)))).every(Boolean), 'every saved-plot button is still there');
+  ok((await Promise.all(['#bEditPlot', '#bShareM', '#bMoreM', '#bMap'].map(s => page.isVisible(s)))).every(Boolean), 'a saved plot shows Edit, Share, More and View on satellite map');
+  await page.click('#bShareM'); ok((await Promise.all(['#bPdf', '#bPng', '#bShare', '#bKml', '#bGeo'].map(s => page.isVisible(s)))).every(Boolean), 'Share has PDF, picture, summary, KML and GeoJSON'); await closeAny();
+  await page.click('#bMoreM'); ok((await Promise.all(['#bSplit', '#bRec', '#bRename', '#bDel'].map(s => page.isVisible(s)))).every(Boolean), 'More has Split, Compare, Rename and Delete'); await closeAny();
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close(); srv.close();
 })().catch(e => { console.log('FAIL crashed: ' + e.message); process.exitCode = 1; srv.close(); process.exit(1); });

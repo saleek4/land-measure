@@ -42,7 +42,7 @@ const srv = http.createServer((q, r) => { if (q.url.indexOf('sw.js') >= 0) { r.w
       } };
     }, native);
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-    await page.goto('http://localhost:8851/'); await page.waitForTimeout(1800);
+    await page.goto('http://localhost:8851/'); await page.waitForTimeout(1800); await TH.moreTools(page);
     return { ctx, page, errs };
   };
   const A = await mk(true), page = A.page;

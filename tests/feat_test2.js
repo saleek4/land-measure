@@ -67,8 +67,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await page.screenshot({ path: TH.shot('g5_refused.png') }); await page.click('#tClose');
 
   // ---- measure tab: result with tape + record + save + plots
-  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#bRec');
-  await page.click('#bRec'); await page.waitForSelector('#rcV'); await page.fill('#rcV', '25'); await page.selectOption('#rcU', 'cent'); await page.click('#rcOk'); await page.waitForTimeout(150);
+  await page.click('nav button[data-tab=measure]'); await page.waitForSelector('#aTools');
+  await page.click('#aTools'); await page.click('#tRec'); await page.waitForSelector('#rcV'); await page.fill('#rcV', '25'); await page.selectOption('#rcU', 'cent'); await page.click('#rcOk'); await page.waitForTimeout(150); await page.click('nav button[data-tab=measure]'); await page.waitForTimeout(150);
   const mt = await page.innerText('#app'); console.log('measure text:', mt.replace(/\n/g, ' | ').slice(0, 500));
   ok(/Record vs measured/.test(mt), 'record compare shows in the Measure tab');
   await page.screenshot({ path: TH.shot('g6_measure.png'), fullPage: true });

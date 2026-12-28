@@ -96,6 +96,9 @@ details.help{padding:0}details.help summary{font-weight:700;font-size:15px;paddi
 .nm{display:flex;gap:8px;padding:10px}.nm input{flex:1;min-width:0}
 .sumc{display:flex;align-items:center;gap:12px;justify-content:space-between}.sumc button{flex:0 0 auto;padding:14px 20px}
 .sumn{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sumn small{font-size:15px;font-weight:600;color:var(--mut)}
+@media (hover:none) and (pointer:coarse){#mZi,#mZo{display:none}}
+details.moreT{margin-top:10px}details.moreT>summary{list-style:none;cursor:pointer;text-align:center;font-weight:600;font-size:15px;color:var(--acc);padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--card)}details.moreT>summary::-webkit-details-marker{display:none}details.moreT[open]>summary{margin-bottom:10px}
+.mtb.l1 button{padding:12px 6px}
 details.tip{margin-top:6px}details.tip summary{font-size:13px;color:var(--mut);cursor:pointer;padding:4px 0}details.tip div{margin-top:4px}
 button.lnk{width:100%;margin-top:6px;background:transparent;color:var(--acc);font-size:14px;padding:9px 6px}
 .opts{margin-bottom:4px}
@@ -1380,20 +1383,18 @@ function recHTML(an,rec){
 
 function resultHTML(an,mode,withSave,o){
   var q=quality(an.rel),u=S.settings.unit,oth=UNIT_CORE.filter(function(x){return x!==u}),k=haAre(an.net),d2=UNIT[u].d;
-  var h='<div class="mut small">'+(an.holeArea>0?'Net area (horizontal)':'Map area (horizontal)')+'</div><div class="big-num" data-cyc="1" style="cursor:pointer">'+fa(an.net,u)+' <small>'+UNIT[u].l+'</small></div><div class="mut small" style="margin-top:-2px">Tap the number to change the unit</div>';
+  var h=withSave?'':'<div class="mut small">'+(an.holeArea>0?'Net area (horizontal)':'Map area (horizontal)')+'</div><div class="big-num" data-cyc="1" style="cursor:pointer">'+fa(an.net,u)+' <small>'+UNIT[u].l+'</small></div><div class="mut small" style="margin-top:-2px">Tap the number to change the unit</div>';
   if(an.holeArea>0)h+='<div class="mut small">Plot '+fa(an.area,u)+' &minus; excluded '+fa(an.holeArea,u)+' '+UNIT[u].l+' ('+an.H.length+' area'+(an.H.length===1?'':'s')+')</div>';
   h+='<div style="margin:6px 0"><span class="tag '+q.c+'">'+q.t+'</span> <span class="mut small">typical error ±'+num(UNIT[u].f(an.sig),d2)+' '+UNIT[u].l+' ('+(an.rel*100).toFixed(1)+'%)</span></div>';
   var how=an.meth==='tape'?'Worked out from the tape lengths you entered. The error shown assumes about 3 cm + 0.2% per length. A sagging or slanting tape adds more.':an.meth==='map'?'Estimate from points traced on satellite imagery (no GPS). Trees, shadows and old pictures can hide the real boundary.':an.nmap?an.nmap+' of '+an.n+' points were placed on the satellite map. The rest come from GPS.':an.ntape?'Some points come from tape lengths, the rest from GPS or the map.':'Estimate from the GPS accuracy reported by the phone.';
-  h+='<div class="mut small">'+esc(q.d.charAt(0).toUpperCase()+q.d.slice(1))+'. '+how+'</div>';
+  h+='<div class="mut small">'+esc(q.d.charAt(0).toUpperCase()+q.d.slice(1))+'.</div>';
   if(an.cross)h+='<div class="warnbox">Boundary lines cross each other. Corners must be taken in order around the plot. Tap a corner to retake it.</div>';
   if(o&&o.tape&&o.tape.est&&o.tape.est.n)h+='<div class="warnbox">'+o.tape.est.n+' length'+(o.tape.est.n===1?' was':'s were')+' estimated from the sketch, not taped, so this area is a close guess. Tape '+(o.tape.est.n===1?'it':'them')+' and fix the sketch to make it exact.</div>';
   if(o&&o.rec)h+=recHTML(an,o.rec);
-  h+='<table>'+oth.map(function(x){return'<tr><td>'+UNIT[x].l+'</td><td>'+fa(an.net,x)+'</td></tr>'}).join('');
-  h+='<tr><td>Hectare · Are · sq m</td><td>'+k.ha+' Ha '+k.are+' Ar '+k.m2.toFixed(1)+' m²</td></tr>';
-  h+='<tr><td>Perimeter</td><td>'+fl(an.per,1)+'</td></tr>'+slopeRows(an,u)+'</table>';
-  h+='<details class="tip"><summary>More units (guntha, ground, hectare &hellip;)</summary><table>'+Object.keys(UNIT).filter(function(x){return UNIT_CORE.indexOf(x)<0&&x!==u}).map(function(x){return'<tr><td>'+UNIT[x].l+'</td><td>'+fa(an.net,x)+'</td></tr>'}).join('')+'</table></details>';
-  if(an.ngps>0)h+='<div class="mut small" style="margin-top:8px">The slope is worked out from the phone’s GPS height at your corners. It is rough, and only slopes steeper than a few degrees show up.</div>';
-  h+=svgPoly(an);
+  h+='<table>'+oth.map(function(x){return'<tr><td>'+UNIT[x].l+'</td><td>'+fa(an.net,x)+'</td></tr>'}).join('')+'<tr><td>Perimeter</td><td>'+fl(an.per,1)+'</td></tr></table>';
+  if(!withSave)h+=svgPoly(an);
+  h+='<details class="tip"><summary>More units, slope and accuracy</summary><div class="mut small">'+how+'</div><table><tr><td>Hectare · Are · sq m</td><td>'+k.ha+' Ha '+k.are+' Ar '+k.m2.toFixed(1)+' m²</td></tr>'+slopeRows(an,u)+Object.keys(UNIT).filter(function(x){return UNIT_CORE.indexOf(x)<0&&x!==u}).map(function(x){return'<tr><td>'+UNIT[x].l+'</td><td>'+fa(an.net,x)+'</td></tr>'}).join('')+'</table>'
+    +(an.ngps>0?'<div class="mut small">The slope is worked out from the phone’s GPS height at your corners. It is rough, and only slopes steeper than a few degrees show up.</div>':'')+'</details>';
   return h;
 }
 function slopeRows(an,u){
@@ -2195,6 +2196,8 @@ function bindPoint(el){lpUpdate();
   $('#lpCopy').onclick=function(){copy(lpTxt())};
   $('#lpShare').onclick=function(){var t=lpTxt(),u='https://www.google.com/maps?q='+MS.lat.toFixed(6)+','+MS.lon.toFixed(6);if(navigator.share)navigator.share({text:t+'\n'+u}).catch(function(){});else copy(t)};
   $('#lpUse').onclick=function(){var p={lat:MS.lat,lon:MS.lon};MS.lm='area';saveView();M.lastPanel='';document.querySelectorAll('#lmode button').forEach(function(b){b.classList.toggle('on',b.dataset.lm==='area')});addMapPoint(p);mapBottom();scheduleDraw()}}
+// the GPS corner button stays on the bar until there are 3 corners, and after that only while corners are being taken with GPS
+function gpsRow(d){var n=d.corners.length;return n<3||!placed(d.corners[n-1])}
 function mapBottom(){
   var el=$('#mtb');if(!el)return;
   var d=S.draft,o=cobj(),h='',A=act(),sp=M.split;
@@ -2217,8 +2220,12 @@ function mapBottom(){
     var rd=canRedo();
     if(MS.lm==='dist'){el.innerHTML=distCardHTML();bindDist(el);updateLive();return}
     if(MS.lm==='point'){el.innerHTML=pointCardHTML();bindPoint(el);updateLive();return}
-    h='<div class="mtb l3"><button id="mGps" class="pri">&#128205; GPS corner '+(d.corners.length+1)+'</button><button id="lWalk">Walk</button><button id="lPlan">Sketch / tape</button></div>'
-     +'<div class="mtb">'+(rd?'<div class="ur"><button id="mUndo" aria-label="Undo"'+(d.corners.length?'':' disabled')+'>&#8630;</button><button id="mRedo" aria-label="Redo">&#8631; Redo</button></div>':'<button id="mUndo"'+(d.corners.length?'':' disabled')+'>&#8630; Undo</button>')+(MS.add==='centre'?'<button class="pri" id="mAdd">&#65291; Add</button>':'')+''+(MS.add==='centre'?'':(MS.add==='draw'||d.corners.length<3)?'<button id="mDraw"'+(MS.add==='draw'?' class="pri"':'')+'>&#9998; Draw</button>':'<button id="mEdit"'+(MS.add==='edit'?' class="pri"':'')+'>&#10021; Edit</button>')+'<button id="mTools">&#128736; Tools</button><button id="lDet">Details</button><button id="mSave"'+(d.corners.length>=3?' class="pri"':'')+'>Save</button></div>';
+    var n=d.corners.length,gb='<button id="mGps" class="pri">&#128205; GPS corner '+(n+1)+'</button>',mg=$('#mFit');
+    if(mg)mg.style.display=n>1?'':'none';
+    h=!n?'<div class="mtb l3">'+gb+'<button id="lWalk">Walk</button><button id="lPlan">Sketch / tape</button></div>':gpsRow(d)?'<div class="mtb l1">'+gb+'</div>':'';
+    h+='<div class="mtb">'+(rd?'<div class="ur"><button id="mUndo" aria-label="Undo"'+(n?'':' disabled')+'>&#8630;</button><button id="mRedo" aria-label="Redo">&#8631; Redo</button></div>':n?'<button id="mUndo">&#8630; Undo</button>':'')
+      +(MS.add==='centre'?'<button class="pri" id="mAdd">&#65291; Add</button>':(MS.add==='draw'||n<3)?'<button id="mDraw"'+(MS.add==='draw'?' class="pri"':'')+'>&#9998; Draw</button>':'<button id="mEdit"'+(MS.add==='edit'?' class="pri"':'')+'>&#10021; Edit</button>')
+      +'<button id="mTools">More</button>'+(n>=3?'<button id="mSave" class="pri">Save</button>':'')+'</div>';
   }
   el.innerHTML=h;
   var q=function(s){return el.querySelector(s)};
@@ -2232,15 +2239,10 @@ function mapBottom(){
   if(M.edit&&el.querySelector('#eDone'))bindEdit(el);
   if(q('#mDraw'))q('#mDraw').onclick=function(){MS.add=MS.add==='draw'?'tap':'draw';M.lastPanel='';saveView();if(MS.add==='draw')toast('Draw the outline with one finger. Two fingers move or zoom the map.');mapBottom();scheduleDraw()};
   if(q('#mAdd'))q('#mAdd').onclick=function(){addMapPoint({lat:MS.lat,lon:MS.lon})};
-  if(q('#mGps'))q('#mGps').onclick=function(){
-    startMotion();startGPS();var g=S.gps;
-    if(g.lat!=null&&Date.now()-g.rx<20000)flyTo(g.lat,g.lon,Math.max(MS.zoom,19));
-    startCapture();
-  };
+  if(q('#mGps'))q('#mGps').onclick=mapGps;
   if(q('#mTools'))q('#mTools').onclick=toolsSheet;
   if(q('#lWalk'))q('#lWalk').onclick=function(){startMotion();startWalk();mapBottom()};
   if(q('#lPlan'))q('#lPlan').onclick=planWaySheet;
-  if(q('#lDet'))q('#lDet').onclick=function(){S.homeTools=false;if(!draftWay(S.draft))S.way='gps';S.tab='measure';render()};
   if(q('#mSplitV'))q('#mSplitV').onclick=function(){openSplit()};
   if(q('#mSave'))q('#mSave').onclick=mapSave;
   if(q('#mBack'))q('#mBack').onclick=function(){var id=M.view.id;M.view=null;S.tab='plots';S.viewId=id;render()};
@@ -2273,32 +2275,38 @@ function leaveModes(){
 }
 function toolEdit(){closeSheet();MS.add='edit';M.edit=null;M.sel=-1;saveView();mapBottom();scheduleDraw();toast('Tap a side or a point to edit it')}
 function toolMove(){closeSheet();M.mv=true;M.lastPanel='';mapBottom();scheduleDraw()}
+function mapGps(){
+  startMotion();startGPS();var g=S.gps;
+  if(g.lat!=null&&Date.now()-g.rx<20000)flyTo(g.lat,g.lon,Math.max(MS.zoom,19));
+  startCapture();
+}
 function toolsSheet(){
   var o=cobj(),ok=o.corners.length>=3,hs=o.holes||[];
   var fieldOk=!M.view&&o.mode==='corners'&&o.corners.length>=3&&o.corners.length<=12;
-  sheet('<h3>Tools</h3><div class="tgrp">Fix the shape</div><div class="tools">'
-    +'<button id="tEdit"'+(o.corners.length>=2?'':' disabled')+'>&#10021; Edit sides and points<small>Change a length or angle, nudge or add a point.</small></button>'
-    +'<button id="tFit"'+(ok?'':' disabled')+'>&#127919; Fit to a wanted area<small>Say 94 cent; one point moves to match.</small></button>'
-    +'<button id="tMove"'+(ok?'':' disabled')+'>&#128260; Move or turn<small>Slide the plot onto the right place.</small></button>'
-    +'</div><div class="tgrp">Divide the land</div><div class="tools">'
-    +'<button id="tSplit"'+(ok?'':' disabled')+'>&#9986; Split this plot<small>Equal parts, ratio, cents, road strip.</small></button>'
-    +'<button id="tHole"'+(ok?'':' disabled')+'>&#10134; Exclude an area<small>Take a house, pond or road out.</small></button>'
-    +(hs.length?'<button id="tHoles">Excluded areas ('+hs.length+')<small>Edit or remove.</small></button>':'')
-    +'</div><div class="tgrp">Check and compare</div><div class="tools">'
-    +'<button id="tRec"'+(ok?'':' disabled')+'>&#128203; Compare with record area<small>'+(o.rec?'Record: '+fa(o.rec.a,o.rec.u)+' '+UNIT[o.rec.u].l+'. Tap to change.':'The deed or Ente Bhoomi.')+'</small></button>'
-    +'<button id="tField"'+(fieldOk?'':' disabled')+'>&#129517; Check with a tape<small>Check this draft on the ground.</small></button>'
-    +'<button id="tTape">&#128208; Tape lengths (list)<small>Type side lengths; the plot is worked out from them.</small></button>'
+  var n=o.corners.length,b=function(id,ic,t){return'<button id="'+id+'">'+ic+' '+t+'</button>'};
+  sheet('<h3>More</h3><div class="tools">'
+    +b('lDet','&#128196;',n?'Details and notes':'GPS step by step')
+    +(ok?b('tMove','&#128260;','Move or turn')+b('tFit','&#127919;','Fit to a wanted area')+b('tSplit','&#9986;','Split into parts')+b('tHole','&#10134;','Exclude an area'):'')
+    +(hs.length?b('tHoles','&#128997;','Excluded areas ('+hs.length+')'):'')
+    +(ok?b('tRec','&#128203;',o.rec?'Record: '+fa(o.rec.a,o.rec.u)+' '+UNIT[o.rec.u].l:'Compare with record'):'')
+    +(fieldOk?b('tField','&#129517;','Check with a tape'):'')
+    +b('tTape','&#128208;','Tape lengths')
+    +(n&&!gpsRow(o)?b('tGps','&#128205;','Add a GPS corner'):'')
+    +(n?b('tNew','&#10133;','New plot'):'')
     +'</div><div class="row"><button id="tClose">Close</button></div>');
   var q=function(s){return $(s)};
   q('#tClose').onclick=closeSheet;
-  q('#tSplit').onclick=function(){closeSheet();openSplit()};
+  q('#lDet').onclick=function(){closeSheet();S.homeTools=false;if(!draftWay(S.draft))S.way='gps';S.tab='measure';render()};
+  q('#tTape').onclick=function(){tapeSheet()};
+  if(q('#tNew'))q('#tNew').onclick=function(){closeSheet();beginPlot('map')};
+  if(q('#tGps'))q('#tGps').onclick=function(){closeSheet();mapGps()};
+  if(q('#tField'))q('#tField').onclick=fpSheet;
+  if(!ok)return;
+  q('#tSplit').onclick=function(){closeSheet();if((anOf(o)||{}).cross){toast('The boundary lines cross. Fix the plot first');return}openSplit()};
   q('#tHole').onclick=function(){closeSheet();startHole()};
   if(q('#tHoles'))q('#tHoles').onclick=holesSheet;
   q('#tRec').onclick=function(){recSheet(o,function(){M.lastPanel='';scheduleDraw();mapBottom()})};
   q('#tFit').onclick=function(){fitSheet(o,function(){})};
-  q('#tEdit').onclick=toolEdit;
-  q('#tTape').onclick=function(){tapeSheet()};
-  q('#tField').onclick=fpSheet;
   q('#tMove').onclick=function(){
     if(!canMoveAll(o)){toast('Move works for plots from tape lengths or map points. GPS points would lose their position');return}
     toolMove();
@@ -2655,7 +2663,7 @@ function skBest(){
   var k=sc[sc.length>>1]||0.05,x0=SK.pts.map(function(p){return{x:p.x*k,y:-p.y*k}}),big=0;
   x0.forEach(function(p){big=Math.max(big,Math.abs(p.x),Math.abs(p.y))});
   var R=netAdjust(x0.map(function(p){return{x:p.x,y:p.y,s:Math.max(1000,big*50)}}),L,x0,A);
-  if(!(R.area>0)||!(R.sigA<0.2*R.area))return{ok:false,few:true};
+  if(!(R.area>0)||!(R.sigA<0.2*R.area)||!(R.sigA*Math.max(1,R.chi)<0.3*R.area))return{ok:false,few:true};   // the error shown (with the misfit) must stay sensible too
   var r=tapeFin(R.P);r.sig=R.sigA*Math.max(1,R.chi);r.fit={n:L.length,sq:sq,bad:[],worst:0};
   R.obs.forEach(function(o){if(o.kind!=='len')return;var j=-1;L.forEach(function(l,x){if(j<0&&l.a===o.a&&l.b===o.b&&l.d===o.want)j=x});if(j<0)return;
     var off=Math.abs(o.got-o.want);r.fit.worst=Math.max(r.fit.worst,off);if(Math.abs(o.z)>3)r.fit.bad.push({it:used[j],want:o.want/f,got:o.got/f})});
@@ -2867,7 +2875,7 @@ function skEstHTML(it){
 function skPanel(){
   var n=SK.pts.length,m=SK.mode,h='',r=SK.res,it=SK.sel;
   if(m==='draw'){
-    h+='<div class="skt">'+(SK.closed?'The shape is closed. Use <b>Sides</b> to type the lengths, or <b>Move</b> to change the drawing.':!n?'<b>Step 1.</b> Tap the corners one by one round the plot, like on your paper sketch. <span class="mut">Pinch to zoom, drag empty space to move.</span>':n<3?'Corner '+n+' placed. Tap the next corner.':'Corner '+n+' placed. Keep tapping round the plot. When done, tap <b>corner 1</b> again or press Close shape.')+'</div>';
+    h+='<div class="skt">'+(SK.closed?'The shape is closed. Use <b>Sides</b> to type the lengths, or <b>Move</b> to change the drawing.':!n?'<b>Step 1.</b> Tap the corners one by one round the plot.':n<3?'Corner '+n+' placed. Tap the next corner.':'Corner '+n+' placed. Keep tapping round the plot. When done, tap <b>corner 1</b> again or press Close shape.')+'</div>';
     if(!SK.closed)h+='<div class="row"><button class="pri" id="skCl"'+(n>=3?'':' disabled')+'>Close shape</button>'+skPlBtn()+skMapBtn()+'</div>'+skPlHTML();
     else h+='<div class="row">'+skMapBtn()+'</div>';
   }else if(m==='len'){
@@ -3507,7 +3515,7 @@ function render(){
   window.scrollTo(0,0);
 }
 document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('#app .big-num[data-cyc]');if(!b)return;
+  var b=e.target.closest&&e.target.closest('#app [data-cyc]');if(!b)return;
   var pf=UNIT[S.settings.pref]?S.settings.pref:S.settings.unit,order=UNIT_CORE.indexOf(pf)<0?UNIT_CORE.concat([pf]):UNIT_CORE,i=order.indexOf(S.settings.unit);S.settings.unit=order[(i+1)%order.length];saveSettings();
   var y=window.scrollY;render();window.scrollTo(0,y);
 });
@@ -3587,11 +3595,11 @@ function renderMeasure(){
     var wayName={gps:'GPS on the land',map:'Satellite map',plan:'Plan or tape lengths'}[way];
     var top='<div class="ph"><button id="bHome" class="phb" aria-label="Back to Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><b>Plot in progress</b><div class="mut small">'+wayName+(n?' &middot; '+n+' point'+(n===1?'':'s'):'')+(n||sk0?' &middot; <b>not saved yet</b>':'')+'</div></div>'+(busy?'':(n||sk0?'<button id="bNewPlot">New plot</button>':'<button id="bWayX">Cancel</button>'))+'</div>';
     var nxt=busy?'':an&&way==='gps'?'<div class="next">&#128073; '+n+' corners taken. Stand on the next corner and press <b>Capture corner '+(n+1)+'</b>. When all corners are done, press <b>Save plot</b>.</div>'
-      :an?'<div class="next">&#9989; <b>Area is ready.</b> Save the plot, or fix it with the buttons below.</div>'
+      :an?''
       :way==='gps'&&!n?'<div class="next">&#128073; Stand on the first corner and press <b>Capture corner 1</b>.</div>'
       :n?'<div class="next">&#128073; <b>Next:</b> add corner '+(n+1)+'. You need at least 3 corners to get the area.</div>'
       :'<div class="next">&#128073; Your sketch is kept. Open it to carry on.</div>';
-    var sum=(an&&!busy)?'<div class="card"><div class="sumc"><div><div class="sumn">'+fa(an.net,u0)+' <small>'+UNIT[u0].l+'</small></div><div class="mut small">'+n+' points &middot; error about ±'+(an.rel*100).toFixed(1)+'%</div></div><button class="pri" id="bSave">'+(d.editId?'Save changes':'Save plot')+'</button></div><div class="row" style="margin-top:10px"><input id="fName" aria-label="Plot name" placeholder="Plot name" value="'+esc(d.name)+'" autocomplete="off"><input id="fPlace" aria-label="Place" placeholder="Place / survey no." value="'+esc(d.place)+'" autocomplete="off"></div>'+(d.editId?'<div class="mut small" style="margin-top:8px">You are editing a saved plot. Save changes replaces it. New plot throws the changes away.</div>':'')+'</div>':'';
+    var sum=(an&&!busy)?'<div class="card"><div class="sumc"><div><div class="sumn" data-cyc="1" style="cursor:pointer">'+fa(an.net,u0)+' <small>'+UNIT[u0].l+'</small></div><div class="mut small">'+n+' points &middot; error about ±'+(an.rel*100).toFixed(1)+'%</div></div><button class="pri" id="bSave">'+(d.editId?'Save changes':'Save plot')+'</button></div><div class="row" style="margin-top:10px"><input id="fName" aria-label="Plot name" placeholder="Plot name" value="'+esc(d.name)+'" autocomplete="off"><input id="fPlace" aria-label="Place" placeholder="Place / survey no." value="'+esc(d.place)+'" autocomplete="off"></div>'+(d.editId?'<div class="mut small" style="margin-top:8px">You are editing a saved plot. Save changes replaces it. New plot throws the changes away.</div>':'')+'</div>':'';
     var meth='';
     if(way==='gps'){
       meth='<div class="card"><div class="gh hsh">&#128205; <b>'+'Measure with GPS'+'</b></div><div class="seg" style="margin:0 0 10px"><button data-mode="corners" class="'+(d.mode==='corners'?'on':'')+'"'+(busy?' disabled':'')+'>Stand on each corner</button><button data-mode="walk" class="'+(d.mode==='walk'?'on':'')+'"'+(busy?' disabled':'')+'>Walk the boundary</button></div>';
@@ -3617,22 +3625,9 @@ function renderMeasure(){
         :'<button id="bTape" class="opt"><span class="ic">&#128208;</span><span><b>Edit tape lengths</b><small>Change a side, a cross, or the corners.</small></span></button>';
       meth='<div class="card"><div class="gh hsh">&#128208; <b>Plan or tape lengths</b></div>'+bp+'</div>';
     }
-    var mm='<div class="card" id="mmCard" style="padding:0;overflow:hidden"><div style="position:relative"><canvas id="mmc" aria-label="Satellite map of your corners"></canvas><button class="mmg" id="mmGps">&#128205; Show where I am</button></div><div id="mmInfo" class="small" style="padding:8px 12px"></div>'+(busy?'':'<div style="padding:0 12px 12px"><button id="bToMap" class="'+(way==='map'?'pri':'')+'" style="width:100%">&#128752;&#65039; '+(way==='map'?'Open the satellite map':'View and edit on the satellite map')+'</button></div>')+'</div>';
-    var fieldOk=!busy&&d.mode==='corners'&&n>=3&&n<=12;
-    var act='';
-    if(an&&!busy)act='<div class="card"><h2>What next?</h2>'
-      +'<div class="tgrp">Fix the shape</div><div class="tools">'
-      +'<button id="aEdit">&#10021; Edit sides and points<small>Change a length or angle, nudge or add a point.</small></button>'
-      +'<button id="aFit">&#127919; Fit to a wanted area<small>Say 94 cent; one point moves to match.</small></button>'
-      +'<button id="aMove">&#128260; Move or turn<small>Slide the plot onto the right place.</small></button></div>'
-      +'<div class="tgrp">Divide the land</div><div class="tools">'
-      +'<button id="aSplit">&#9986; Split this plot<small>Equal parts, ratio, cents, road strip.</small></button>'
-      +'<button id="aHole">&#10134; Exclude an area<small>Take a house, pond or road out.</small></button></div>'
-      +'<div class="tgrp">Check and compare</div><div class="tools">'
-      +'<button id="bRec">&#128203; '+(d.rec?'Change record area':'Compare with record area')+'<small>The deed or Ente Bhoomi.</small></button>'
-      +(fieldOk?'<button id="bField">&#129517; Check with a tape<small>Check this draft on the ground.</small></button>':'')+'</div></div>';
+    var mm='<div class="card" id="mmCard" style="padding:0;overflow:hidden"><div style="position:relative"><canvas id="mmc" aria-label="Satellite map of your corners"></canvas><button class="mmg" id="mmGps">&#128205; Show where I am</button></div><div id="mmInfo" class="small" style="padding:8px 12px"></div>'+(busy?'':'<div style="padding:0 12px 12px"><div class="row"><button id="bToMap">&#128752;&#65039; Open the map</button>'+(an?'<button id="aTools">More</button>':'')+'</div></div>')+'</div>';
     var res=(an&&!busy)?'<div class="card"><h2>Result</h2>'+resultHTML(an,d.mode,true,d)+'<label>Notes (optional)</label><input id="fNotes" value="'+esc(d.notes)+'" placeholder="e.g. east side near road, tree cover" autocomplete="off"></div>':'';
-    h=top+nxt+sum+((an&&!busy&&way!=='gps')?act+mm+res+meth:meth+mm+act+res);
+    h=top+nxt+sum+((an&&!busy&&way!=='gps')?mm+res+meth:meth+mm+res);
   }
   $('#app').innerHTML=h;
   M.mm=$('#mmc');M.mmRaf=0;
@@ -3662,7 +3657,7 @@ function renderMeasure(){
   if(q('#hplAll'))q('#hplAll').onclick=function(){S.viewId=null;S.kind='';S.filter='';S.tab='plots';render()};
   if(q('#bNewPlot'))q('#bNewPlot').onclick=function(){if(way&&!S.homeTools)beginPlot('map');else goLand()};
   if(q('#bHome'))q('#bHome').onclick=function(){S.homeTools=true;renderMeasure();window.scrollTo(0,0)};
-  if(q('#bCont'))q('#bCont').onclick=function(){S.homeTools=false;MS.lm='area';saveView();S.tab='map';render()};
+  if(q('#bCont'))q('#bCont').onclick=function(){S.homeTools=false;if(!n&&sk0){skOpen();return}MS.lm='area';saveView();S.tab='map';render()};
   if(q('#bWayX'))q('#bWayX').onclick=function(){S.way='';renderMeasure()};
   if(q('#bSketchNew'))q('#bSketchNew').onclick=function(){choose('Start a new sketch?','Your sketch ('+d.sk.pts.length+' corners) will be removed from this draft.',[{label:'Start new',val:true,cls:'danger'},{label:'Keep it',val:false}]).then(function(ok){if(ok){d.sk=null;saveDraft();gcPhotos();skOpen()}})};
   if(q('#bWalk'))q('#bWalk').onclick=startWalk;
@@ -3674,14 +3669,9 @@ function renderMeasure(){
   document.querySelectorAll('button[data-mt]').forEach(function(b){b.onclick=function(){var t=MTOOLS.filter(function(x){return x.id===b.dataset.mt})[0];if(t)toolGo(t)}});
   document.querySelectorAll('button[data-cv]').forEach(function(b){b.onclick=function(){convSheet(b.dataset.cv)}});
   if(q('#bTape'))q('#bTape').onclick=function(){tapeSheet()};
-  if(q('#bField'))q('#bField').onclick=fpSheet;
+  if(q('#aTools'))q('#aTools').onclick=function(){homeTool(function(){MS.lm='area';mapBottom();toolsSheet()})};
   if(q('#bPlace'))q('#bPlace').onclick=placeOnMap;
-  if(q('#bRec'))q('#bRec').onclick=function(){recSheet(d,renderMeasure)};
-  if(q('#aEdit'))q('#aEdit').onclick=function(){homeTool(toolEdit)};
-  if(q('#aFit'))q('#aFit').onclick=function(){homeTool(function(){fitSheet(cobj(),function(){})})};
-  if(q('#aMove'))q('#aMove').onclick=function(){if(!canMoveAll(d)){toast('Move works for plots from tape lengths or map points. GPS points would lose their position');return}homeTool(toolMove)};
-  if(q('#aSplit'))q('#aSplit').onclick=function(){if(an.cross){toast('The boundary lines cross. Fix the plot first');return}homeTool(openSplit)};
-  if(q('#aHole'))q('#aHole').onclick=function(){homeTool(function(){startHole()})};
+  if(q('#moreT'))q('#moreT').ontoggle=function(){tlSet('moreT',this.open?1:0)};
   if($('#bNow'))$('#bNow').onclick=function(){backupNow(function(){toast('Backup saved. Keep that file safe');renderMeasure()})};
   if($('#bSign'))$('#bSign').onclick=function(){S.tab='more';render()};
   if($('#bSyncNow'))$('#bSyncNow').onclick=function(){syncNow()};
@@ -3806,31 +3796,38 @@ function fileBase(p){return(p.name.replace(/[^\w\-]+/g,'_')||'plot')}
 function renderDetail(p){
   var an=anOf(p,p.mode||'corners'),u=S.settings.unit;
   var h='<button id="bBack" style="margin-bottom:10px">&larr; All plots</button><div class="card"><div style="font-size:20px;font-weight:700">'+esc(p.name)+'</div><div class="mut small">'+esc(p.place||'No place')+' · '+fdate(p.ts)+'</div>'+(p.notes?'<div class="small" style="margin-top:6px">'+esc(p.notes)+'</div>':'')+'<div style="margin-top:10px">'+resultHTML(an,p.mode,false,p)+'</div></div>';
-  if(p.tape&&p.tape.sides)h+='<div class="card"><h2>Tape lengths</h2><div class="small">Sides: '+p.tape.sides.map(function(v,i){return(i+1)+'→'+((i+1)%p.tape.sides.length+1)+' <b>'+esc(v)+'</b>'}).join(' · ')+(p.tape.diags&&p.tape.diags.length?'<br>Crosses: '+(p.tape.cr||tapeCross(p.tape.sides.length,(p.tape.hub||0)%p.tape.sides.length)).map(function(c,i){return(c[0]+1)+'→'+(c[1]+1)+' <b>'+esc(p.tape.diags[i])+'</b>'}).join(' · '):'')+' ('+(p.tape.u==='ft'?'feet':'metres')+')</div></div>';
-  h+='<div class="card"><h2>Corners</h2><table>'+p.corners.map(function(c,i){return'<tr><td>'+(i+1)+'</td><td style="font-weight:400;font-size:13px">'+c.lat.toFixed(6)+', '+c.lon.toFixed(6)+' · '+srcLabel(c)+'±'+fl(c.acc,1)+(c.note?'<div style="font-weight:600;margin-top:2px">'+esc(c.note)+'</div>':'')+(c.ph&&c.ph.length?'<div class="thumbs" data-ph="'+i+'"></div>':'')+'</td></tr>'}).join('')+'</table></div>';
-  if(an.H.length)h+='<div class="card"><h2>Excluded areas</h2><table>'+an.H.map(function(H,i){return'<tr><td>Area '+(i+1)+'</td><td>'+fa(shoelace(H),u)+' '+UNIT[u].l+'</td></tr>'}).join('')+'</table></div>';
-  h+='<button class="pri" id="bMap" style="width:100%">&#128752;&#65039; View on satellite map</button>';
-  h+='<div class="tgrp">Work on it</div><div class="row"><button class="pri" id="bEditPlot">&#9998; Edit</button><button id="bSplit">&#9986; Split</button><button id="bRec">&#128203; Compare with record</button></div>';
-  h+='<div class="tgrp">Share</div><div class="row"><button id="bPdf">Plan PDF</button><button id="bPng">Plan picture</button><button id="bShare">Share summary</button></div>';
-  h+='<div class="tgrp">For other apps</div><div class="row"><button id="bKml">KML (Google Earth)</button><button id="bGeo">GeoJSON</button></div>';
-  h+='<div class="tgrp">Manage</div><div class="row"><button id="bRename">Rename</button><button id="bDel" class="danger">Delete</button></div>';
+  h+='<div class="row"><button class="pri" id="bEditPlot">&#9998; Edit</button><button id="bShareM">Share</button><button id="bMoreM">More</button></div>';
+  var tp='';
+  if(p.tape&&p.tape.sides)tp='<div class="small" style="margin-bottom:8px"><b>Tape lengths ('+(p.tape.u==='ft'?'feet':'metres')+')</b><br>Sides: '+p.tape.sides.map(function(v,i){return(i+1)+'→'+((i+1)%p.tape.sides.length+1)+' <b>'+esc(v)+'</b>'}).join(' · ')+(p.tape.diags&&p.tape.diags.length?'<br>Crosses: '+(p.tape.cr||tapeCross(p.tape.sides.length,(p.tape.hub||0)%p.tape.sides.length)).map(function(c,i){return(c[0]+1)+'→'+(c[1]+1)+' <b>'+esc(p.tape.diags[i])+'</b>'}).join(' · '):'')+'</div>';
+  if(an.H.length)tp+='<div class="small" style="margin-bottom:8px"><b>Excluded areas</b><br>'+an.H.map(function(H,i){return'Area '+(i+1)+': '+fa(shoelace(H),u)+' '+UNIT[u].l}).join('<br>')+'</div>';
+  h+='<button id="bMap" style="width:100%;margin-top:10px">&#128752;&#65039; View on satellite map</button>';
+  h+='<details class="card help" id="dCor" style="margin-top:12px"'+(p.corners.some(function(c){return c.note||(c.ph&&c.ph.length)})?' open':'')+'><summary>Corners and lengths</summary>'+tp+'<table>'+p.corners.map(function(c,i){return'<tr><td>'+(i+1)+'</td><td style="font-weight:400;font-size:13px">'+c.lat.toFixed(6)+', '+c.lon.toFixed(6)+' · '+srcLabel(c)+'±'+fl(c.acc,1)+(c.note?'<div style="font-weight:600;margin-top:2px">'+esc(c.note)+'</div>':'')+(c.ph&&c.ph.length?'<div class="thumbs" data-ph="'+i+'"></div>':'')+'</td></tr>'}).join('')+'</table></details>';
   $('#app').innerHTML=h;
   document.querySelectorAll('.thumbs[data-ph]').forEach(function(el){thumbsInto(el,p.corners[+el.dataset.ph].ph,null)});
   $('#bBack').onclick=function(){S.viewId=null;renderPlots()};
   $('#bMap').onclick=function(){viewPlotOnMap(p)};
   $('#bEditPlot').onclick=function(){editSaved(p,true)};
-  $('#bSplit').onclick=function(){if(an.cross){toast('The boundary lines cross. Fix the plot first');return}viewPlotOnMap(p);openSplit()};
-  $('#bRec').onclick=function(){recSheet(p,function(){renderDetail(p)})};
-  $('#bShare').onclick=function(){share(p.name,summary(p,an))};
-  $('#bGeo').onclick=function(){adGate(function(){share(p.name+' GeoJSON',geojson([p]),fileBase(p)+'.geojson','application/geo+json')})};
-  $('#bKml').onclick=function(){adGate(function(){share(p.name+' KML',kmlOf([p]),fileBase(p)+'.kml','application/vnd.google-earth.kml+xml')})};
-  $('#bPdf').onclick=function(){adGate(function(){planBlob(p,an,'pdf').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.pdf')}).catch(function(){toast('Could not make the PDF')})})};
-  $('#bPng').onclick=function(){adGate(function(){planBlob(p,an,'png').then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.png')}).catch(function(){toast('Could not make the picture')})})};
-  $('#bDel').onclick=function(){choose('Delete this plot?',esc(p.name)+(sbOn()&&AC.u?' will be removed from this phone and from your account.':' will be removed from this phone.'),[{label:'Delete',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok){S.plots=S.plots.filter(function(x){return x.id!==p.id});savePlots();S.viewId=null;renderPlots();gcPhotos()}})};
-  $('#bRename').onclick=function(){
-    sheet('<h3>Rename</h3><label>Name</label><input id="rN" value="'+esc(p.name)+'"><label>Place</label><input id="rP" value="'+esc(p.place)+'"><div class="row"><button class="pri" id="rOk">Save</button><button id="rNo">Cancel</button></div>');
-    $('#rNo').onclick=closeSheet;$('#rOk').onclick=function(){p.name=$('#rN').value.trim()||p.name;p.place=$('#rP').value.trim();savePlots();closeSheet();renderPlots()};
+  // two short menus keep the page itself to Edit, Share and More
+  var menu=function(title,items){
+    sheet('<h3>'+title+'</h3><div class="tools">'+items.map(function(x){return'<button id="'+x[0]+'"'+(x[0]==='bDel'?' class="danger"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div class="row"><button id="mnX">Close</button></div>');
+    $('#mnX').onclick=closeSheet;
+    items.forEach(function(x){$('#'+x[0]).onclick=function(){closeSheet();x[2]()}});
   };
+  var plan=function(kind,bad){return function(){adGate(function(){planBlob(p,an,kind).then(function(b){saveBlob(p.name+' plan',b,fileBase(p)+'-plan.'+kind)}).catch(function(){toast(bad)})})}};
+  $('#bShareM').onclick=function(){menu('Share',[
+    ['bPdf','Plan as PDF',plan('pdf','Could not make the PDF')],
+    ['bPng','Plan as picture',plan('png','Could not make the picture')],
+    ['bShare','Text summary',function(){share(p.name,summary(p,an))}],
+    ['bKml','Google Earth (KML)',function(){adGate(function(){share(p.name+' KML',kmlOf([p]),fileBase(p)+'.kml','application/vnd.google-earth.kml+xml')})}],
+    ['bGeo','GeoJSON',function(){adGate(function(){share(p.name+' GeoJSON',geojson([p]),fileBase(p)+'.geojson','application/geo+json')})}]])};
+  $('#bMoreM').onclick=function(){menu('More',[
+    ['bSplit','&#9986; Split into parts',function(){if(an.cross){toast('The boundary lines cross. Fix the plot first');return}viewPlotOnMap(p);openSplit()}],
+    ['bRec','&#128203; Compare with record',function(){recSheet(p,function(){renderDetail(p)})}],
+    ['bRename','Rename',function(){
+      sheet('<h3>Rename</h3><label>Name</label><input id="rN" value="'+esc(p.name)+'"><label>Place</label><input id="rP" value="'+esc(p.place)+'"><div class="row"><button class="pri" id="rOk">Save</button><button id="rNo">Cancel</button></div>');
+      $('#rNo').onclick=closeSheet;$('#rOk').onclick=function(){p.name=$('#rN').value.trim()||p.name;p.place=$('#rP').value.trim();savePlots();closeSheet();renderPlots()};
+    }],
+    ['bDel','Delete',function(){choose('Delete this plot?',esc(p.name)+(sbOn()&&AC.u?' will be removed from this phone and from your account.':' will be removed from this phone.'),[{label:'Delete',val:true,cls:'danger'},{label:'Cancel',val:false}]).then(function(ok){if(ok){S.plots=S.plots.filter(function(x){return x.id!==p.id});savePlots();S.viewId=null;renderPlots();gcPhotos()}})}]])};
 }
 
 
@@ -4239,8 +4236,11 @@ var ICO={land:'M4 18l3-12 10 2 3 10z',plots:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
 function icoSvg(k,s){return'<svg width="'+(s||26)+'" height="'+(s||26)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(ICO[k]||'')+'"></path></svg>'}
 var MGROUPS=[['Measure',['compass','level','height','ar','ruler','angle','count']],['Everyday',['steps','speed','clock','prayer','gps']],['Phone sensors',['sound','light','baro','metal']]];
 function toolTile(t){return'<button class="tt" data-mt="'+t.id+'"'+(t.id==='ar'?' id="bArHome"':'')+'>'+icoSvg(t.id)+'<span>'+esc(t.n)+'</span></button>'}
-function homeGroups(){var by={};MTOOLS.forEach(function(t){by[t.id]=t});
-  return MGROUPS.map(function(g){return'<div class="tgh">'+g[0]+'</div><div class="tg">'+g[1].filter(function(id){return by[id]}).map(function(id){return toolTile(by[id])}).join('')+'</div>'}).join('')}
+function homeGroups(){var by={},open=!!tlGet().moreT;MTOOLS.forEach(function(t){by[t.id]=t});
+  var main=['compass','level','height',arOk()?'ar':'steps','ruler','prayer'],rest=[];
+  MGROUPS.forEach(function(g){g[1].forEach(function(id){if(main.indexOf(id)<0)rest.push(id)})});
+  var grid=function(a){return'<div class="tg">'+a.filter(function(id){return by[id]}).map(function(id){return toolTile(by[id])}).join('')+'</div>'};
+  return'<div class="tgh">Tools</div>'+grid(main)+'<details class="moreT" id="moreT"'+(open?' open':'')+'><summary>More tools</summary>'+grid(rest)+'</details>'}
 // ---------- v55: Pro plan, ads, phone check before a tool opens ----------
 // Ads and the free limit live only in the Android app (Google Play billing, AdMob). Both stay OFF until the owner's
 // AdMob ad units and Play products exist (MON.ads / MON.pro). Testers switch both on with 7 taps on the About version line.
@@ -4573,28 +4573,28 @@ function cvDraw(){var X=CVX;if(!X)return;var x=parseFloat(X.s),ok=X.s!==''&&isFi
 function renderMore(){
   var st=S.settings;
   var opt=function(vals,cur,lab){return vals.map(function(v){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(lab?lab(v):v)+'</option>'}).join('')};
-  var h='<div class="card"><h2>Backup</h2><div class="mut small">Saved plots live only on this phone, inside this app. '+(capP()?'<b>Do not uninstall the app or clear its storage.</b> That erases every saved plot.':'<b>Do not delete the icon.</b> If you delete the Home Screen icon, or clear Safari website data, every saved plot is erased.')+' Photos are not in the backup file. In the share list pick <b>Gmail / Mail</b> to send the file to your own email, or save it to Drive / Files. Last backup: '+backupAgo()+'.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up (send to my email)</button><button id="bImp">Import</button></div><div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved.</div></div>';
-  h+='<div class="card" id="gCard"><h2>Google backup</h2><div class="small">'+(capP()?'<b>Automatic:</b> Android can back this app\u2019s data up to your Google account by itself. Check on your phone: <b>Settings &gt; Google &gt; Backup</b> (or Settings &gt; System &gt; Backup) is ON. Then after a reinstall or on a new phone, your plots come back when you sign in with the same Google account. It depends on Google and is not guaranteed, so also save a file now and then.':'Google Auto Backup works only in the Android app. On iPhone use the backup file (Files / iCloud Drive).')+'</div><div class="row" style="margin-top:10px"><button id="bDrive" class="pri">Save backup to Google Drive</button></div><div class="mut small" style="margin-top:8px">Tap it, then pick <b>Drive</b> in the share list.</div></div>';
+  var h='<div class="card"><h2>Backup</h2><div class="small">Your plots are only on this phone. '+(capP()?'<b>Do not uninstall the app</b> or clear its storage':'<b>Do not delete the icon</b> or clear the website data')+': every saved plot is erased. Back up first.</div>'+(isIOS()&&!isStandalone()?'<div class="small" style="margin-top:6px">You are in a Safari tab now. It keeps its own plots, separate from the Home Screen icon.</div>':'')+'<div class="row" style="margin-top:10px"><button id="bExp" class="pri">Back up</button><button id="bImp">Restore / import</button></div><div class="mut small" style="margin-top:8px">'+S.plots.length+' plot'+(S.plots.length===1?'':'s')+' saved. Last backup: '+backupAgo()+'.</div>'
+    +'<details class="tip" id="bkMore"><summary>More about backup</summary><div class="small">Tap Back up, then pick <b>Gmail / Mail</b> to send the file to yourself, or <b>Drive / Files</b> to keep it there. Photos are not in the file.</div>'+(capP()?'<div class="small"><b>Automatic:</b> Android can also back this app up to your Google account. Check that it is ON in <b>Settings &gt; Google &gt; Backup</b>. It is not guaranteed, so save a file now and then too.</div>':'')+'<div class="row" style="margin-top:8px"><button id="bGeoAll">All as GeoJSON</button><button id="bKmlAll">All as KML</button></div></details></div>';
   h+=acctCardHTML();
-  h+='<div class="card"><h2>Units</h2><label>Main area unit</label><select id="sUnit">'+Object.keys(UNIT).map(function(k){return'<option value="'+k+'"'+(st.unit===k?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select>';
-  h+='<label>Length unit (distances, sides, perimeter)</label><select id="sLU"><option value="m"'+(st.lunit!=='ft'?' selected':'')+'>metres (m)</option><option value="ft"'+(st.lunit==='ft'?' selected':'')+'>feet (ft)</option></select></div>';
-  h+='<div class="card"><h2>GPS</h2><label>Averaging time per corner</label><select id="sDur">'+opt([15,30,45,60,90],st.dur,function(v){return v+' seconds'})+'</select>';
-  h+='<label>Ignore GPS readings worse than</label><select id="sAcc">'+opt([8,12,20,30,50],st.maxAcc,function(v){return'±'+fl(v,0)})+'</select></div>';
-  h+='<div class="tgrp" style="margin:18px 2px 8px">Help</div>';
-  h+='<details class="card help"><summary>How accurate is this?</summary><div class="small">Phone GPS alone is usually off by about 1 to 5 m in the open, and worse under trees or next to buildings. The error in the area depends on plot size:</div><ul class="tips small"><li><b>Acres:</b> usually around 1% or better. Fine for estimates.</li><li><b>10 to 50 cent:</b> a few percent. Rough.</li><li><b>1 to 10 cent:</b> error is too big. Use tape or a laser distance meter.</li></ul><div class="small" style="margin-top:8px">This is not centimetre accuracy and not a legal survey. For that you need an RTK GNSS receiver or a licensed surveyor.</div><div class="small" style="margin-top:8px"><b>Sloping land:</b> the main number is the flat map (horizontal) area. The app also estimates the slope from GPS height. A web app cannot read the iPhone barometer or LiDAR, so small slopes are not detected.</div></details>';
-  h+='<details class="card help"><summary>Tips for best results</summary><ul class="tips small"><li>Stand in the open, away from trees, walls and vehicles.</li><li>Wait until the GPS chip at the top shows green or amber before you capture.</li><li>Take all corners in one session, within about 15 minutes. Common GPS errors then cancel out in the area.</li><li>Take corners in order around the plot (clockwise or anticlockwise).</li><li>Keep the phone steady and the screen on. The app asks the phone to stay awake.</li><li>Measure again on another day or time of day and compare. If the two areas differ, trust neither fully.</li></ul></details>';
-  h+='<details class="card help"><summary>After you measure: What next?</summary><ul class="tips small"><li>When the area is ready, Home shows <b>What next?</b>. The Map tab has the same buttons under <b>Tools</b>.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
-  h+='<details class="card help"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Map</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
-  if(!capP())h+='<details class="card help"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
+  h+='<div class="card"><h2>Units</h2><label>Area unit</label><select id="sUnit">'+Object.keys(UNIT).map(function(k){return'<option value="'+k+'"'+(st.unit===k?' selected':'')+'>'+UNIT[k].n+'</option>'}).join('')+'</select>';
+  h+='<label>Length unit</label><select id="sLU"><option value="m"'+(st.lunit!=='ft'?' selected':'')+'>metres (m)</option><option value="ft"'+(st.lunit==='ft'?' selected':'')+'>feet (ft)</option></select></div>';
+  h+='<details class="card help" id="gpsSet"><summary>GPS settings</summary><div><label>Averaging time per corner</label><select id="sDur">'+opt([15,30,45,60,90],st.dur,function(v){return v+' seconds'})+'</select>';
+  h+='<label>Ignore GPS readings worse than</label><select id="sAcc">'+opt([8,12,20,30,50],st.maxAcc,function(v){return'±'+fl(v,0)})+'</select></div></details>';
+  h+='<details class="card help" id="helpAll"><summary>Help</summary><div>';
+  h+='<details class="tip"><summary>How accurate is this?</summary><div class="small">Phone GPS alone is usually off by about 1 to 5 m in the open, and worse under trees or next to buildings. The error in the area depends on plot size:</div><ul class="tips small"><li><b>Acres:</b> usually around 1% or better. Fine for estimates.</li><li><b>10 to 50 cent:</b> a few percent. Rough.</li><li><b>1 to 10 cent:</b> error is too big. Use tape or a laser distance meter.</li></ul><div class="small" style="margin-top:8px">This is not centimetre accuracy and not a legal survey. For that you need an RTK GNSS receiver or a licensed surveyor.</div><div class="small" style="margin-top:8px"><b>Sloping land:</b> the main number is the flat map (horizontal) area. The app also estimates the slope from GPS height. A web app cannot read the iPhone barometer or LiDAR, so small slopes are not detected.</div></details>';
+  h+='<details class="tip"><summary>Tips for best results</summary><ul class="tips small"><li>Stand in the open, away from trees, walls and vehicles.</li><li>Wait until the GPS chip at the top shows green or amber before you capture.</li><li>Take all corners in one session, within about 15 minutes. Common GPS errors then cancel out in the area.</li><li>Take corners in order around the plot (clockwise or anticlockwise).</li><li>Keep the phone steady and the screen on. The app asks the phone to stay awake.</li><li>Measure again on another day or time of day and compare. If the two areas differ, trust neither fully.</li></ul></details>';
+  h+='<details class="tip"><summary>After you measure: What next?</summary><ul class="tips small"><li>On the Land screen, the <b>More</b> button has all of these.</li><li><b>Edit sides and points:</b> change a length or angle, nudge or add a point.</li><li><b>Fit to a wanted area:</b> say 94 cent and one point moves to match.</li><li><b>Split:</b> divide a plot into equal parts, by ratio, by cents, or with a road strip. Save the parts as separate plots.</li><li><b>Exclude an area:</b> mark a house or pond. Its area is taken out and the net area is shown.</li><li><b>Compare with record area:</b> type the area from the deed or Ente Bhoomi to see the difference in %.</li><li><b>Check with a tape:</b> check a GPS or map plot on the ground using a tape.</li><li><b>Tape lengths:</b> type the sides and the crosses (tapes straight across the plot). It tells you the fewest crosses needed (corners &minus; 3). A tape is far more exact than GPS for small plots.</li><li>On a saved plot you can make a <b>plan PDF</b>, a picture, or a <b>KML</b> file for Google Earth.</li></ul></details>';
+  h+='<details class="tip"><summary>Satellite map tips</summary><ul class="tips small"><li>The <b>Land</b> tab shows satellite pictures (Esri). Tap to add points, drag a point to correct it, and the distances, perimeter and area show at the top.</li><li><b>No GPS needed.</b> Points placed on the map give an approximate area. This is as good as the picture: sharp, recent and not hidden by trees. Boundaries under trees are guesses.</li><li>Use <b>Centre pin</b> for careful work: move the map until the cross is on the corner, then tap Add point.</li><li>When you drag a point, a round <b>magnifier</b> shows the spot above your finger.</li><li>Tap a point to add a <b>note or a photo</b>.</li><li>The pictures need internet. Measuring with GPS works without it.</li><li>Some villages have no sharp satellite picture at the highest zoom. The app then shows the best lower level it can find. You can also set the sharpest level in the map options (the three-line button).</li></ul></details>';
+  if(!capP())h+='<details class="tip"><summary>Install on iPhone</summary><ul class="tips small"><li>Open this page in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Always open it from the home screen icon. Data saved in a Safari tab is not shared with the icon.</li><li><b>Do not delete the icon.</b> Deleting it erases the plots saved inside it. Back up first (Settings tab, Backup).</li><li>Allow Location when asked. In iPhone Settings, keep <b>Precise Location</b> ON for this app.</li></ul></details>';
+  h+='</div></details>';
   if(limOn())h+='<div class="card" id="proCard"><h2>Measure All Pro</h2><div class="small">'+(isPro()?'<b>Pro is on.</b> Unlimited land measurements, no ads.':'Free version: <b>'+freeLeft()+' of '+MON.free+'</b> land measurement left. Pro: unlimited, no ads.')+(monTest()?' <span class="mut">(test mode)</span>':'')+'</div><div class="row" style="margin-top:10px"><button id="bPro" class="pri">'+(isPro()?'Restore / check':'Get Pro')+'</button></div></div>';
-  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v57 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Measures land with phone GPS, the satellite map, tape lengths or a sketch. The result is an estimate, <b>not a legal survey</b>: phone GPS is usually 2 to 5 m off. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a></div></div>';
+  h+='<div class="card"><h2>About Measure All</h2><div class="mut small" id="abV">App version v58 &middot; '+(capP()?'Android':'web')+'</div><div class="small">Results are estimates, <b>not a legal survey</b>. For sale deeds, boundaries or disputes use a licensed surveyor.</div><div class="small" style="margin-top:8px"><a href="https://saleek4.github.io/land-measure/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saleek4.github.io/land-measure/privacy.html" target="_blank" rel="noopener">Privacy policy</a>'+(sbOn()?' &middot; <a href="https://saleek4.github.io/land-measure/delete-account.html" target="_blank" rel="noopener">How to delete your account</a>':'')+'</div></div>';
   $('#app').innerHTML=h;
   acctBind();
   $('#sDur').onchange=function(){st.dur=+this.value;saveSettings()};
   $('#sAcc').onchange=function(){st.maxAcc=+this.value;saveSettings()};
   $('#sUnit').onchange=function(){st.unit=st.pref=this.value;saveSettings()};
   $('#sLU').onchange=function(){st.lunit=this.value;saveSettings();renderMore()};
-  if($('#bDrive'))$('#bDrive').onclick=function(){backupNow(function(){toast('Backup file ready. Pick Drive in the list');renderMore()})};
   $('#bExp').onclick=function(){backupNow(function(){toast('Backup saved. Keep that file safe');renderMore()})};
   $('#bGeoAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}adGate(function(){share('Land plots GeoJSON',geojson(S.plots),'land-plots.geojson','application/geo+json')})};
   $('#bKmlAll').onclick=function(){if(!S.plots.length){toast('No plots yet');return}adGate(function(){share('Land plots KML',kmlOf(S.plots),'land-plots.kml','application/vnd.google-earth.kml+xml')})};
